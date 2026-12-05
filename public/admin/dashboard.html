@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel de Administración | Sabor & Fuego</title>
+  <title>Panel de Administración | Picantería La Buena Sazón</title>
+  <link rel="icon" type="image/jpeg" href="../img/logos/logo-emblema.jpeg">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="bg-light">
 
-  <!-- NAVBAR SUPERIOR -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 shadow-sm border-bottom border-danger">
-    <a class="navbar-brand fw-bold" href="dashboard.html">
-      <i class="bi bi-fire text-danger me-2"></i>Sabor & Fuego <span class="badge bg-danger ms-2 small">ADMIN</span>
+  <!-- NAVBAR SUPERIOR (Logo 1) -->
+  <nav class="navbar navbar-expand-lg navbar-custom px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
+      <span class="navbar-logo-pill">
+        <img src="../img/logos/logo-banner.jpeg" alt="Picantería La Buena Sazón">
+      </span>
+      <span class="badge bg-danger ms-2 small">ADMIN</span>
     </a>
     <div class="ms-auto d-flex align-items-center gap-2">
       <a href="../index.html" class="btn btn-outline-light btn-sm"><i class="bi bi-house-door me-1"></i>Ir al Inicio</a>
@@ -26,6 +30,10 @@
     <div class="row">
       <!-- SIDEBAR -->
       <nav class="col-md-3 col-lg-2 d-md-block admin-sidebar p-3">
+        <div class="text-center mb-3 pb-3 border-bottom border-secondary">
+          <img src="../img/logos/logo-emblema.jpeg" alt="Logo" class="rounded-circle bg-white p-1" style="width: 68px; height: 68px; object-fit: contain;">
+          <div class="small fw-bold mt-2 text-warning">La Buena Sazón</div>
+        </div>
         <ul class="nav flex-column">
           <li class="nav-item">
             <a class="nav-link active" href="dashboard.html"><i class="bi bi-speedometer2 me-2"></i>Métricas</a>
@@ -34,7 +42,7 @@
             <a class="nav-link" href="pedidos.html"><i class="bi bi-receipt-cutoff me-2"></i>Gestión de Pedidos</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="productos.html"><i class="bi bi-egg-fried me-2"></i>Platos & Stock</a>
+            <a class="nav-link" href="productos.html"><i class="bi bi-cup-straw me-2"></i>Menú & Bebidas</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="categorias.html"><i class="bi bi-tags me-2"></i>Categorías</a>
@@ -48,9 +56,9 @@
       <!-- ÁREA DE CONTENIDO -->
       <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
         <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-4 border-bottom">
-          <h2 class="fw-bold">Resumen General de Operaciones</h2>
+          <h2 class="fw-bold" style="color: var(--secondary-color);">Resumen General de Operaciones</h2>
           <div class="btn-toolbar mb-2 mb-md-0">
-            <a href="productos.html" class="btn btn-primary-custom btn-sm"><i class="bi bi-plus-circle me-1"></i>Nuevo Platillo</a>
+            <a href="productos.html" class="btn btn-primary-custom btn-sm"><i class="bi bi-plus-circle me-1"></i>Gestionar Menú & Bebidas</a>
           </div>
         </div>
 
@@ -81,10 +89,10 @@
           <div class="col-sm-6 col-xl-3">
             <div class="stat-card">
               <div class="stat-icon bg-danger-subtle text-danger">
-                <i class="bi bi-egg-fried"></i>
+                <i class="bi bi-cup-straw"></i>
               </div>
               <div>
-                <span class="text-muted small fw-semibold">Platos en Carta</span>
+                <span class="text-muted small fw-semibold">Productos en Carta</span>
                 <h3 class="fw-bold mb-0 text-dark" id="kpi-platos">0</h3>
               </div>
             </div>
@@ -115,7 +123,7 @@
                   <tr>
                     <th class="ps-4">ID</th>
                     <th>Cliente</th>
-                    <th>Servicio / Mesa</th>
+                    <th>Modalidad / Mesa</th>
                     <th>Total</th>
                     <th>Estado</th>
                     <th>Fecha</th>
@@ -148,8 +156,6 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    // [PILAR MOO: POLIMORFISMO]
-    // Solo accesible por administradores
     protegerPagina(["administrador"]);
 
     async function iniciarPagina() {
@@ -161,25 +167,22 @@
 
     async function cargarKpis() {
       try {
-        // 1. Pedidos y Ventas
         const snapPedidos = await db.collection("pedidos").get();
         let totalVentas = 0;
         let activos = 0;
         snapPedidos.forEach(doc => {
           const p = doc.data();
           if (p.estado !== "cancelado") totalVentas += (p.total || 0);
-          if (["pendiente", "confirmado", "en_preparacion", "en_camino", "listo_para_servir"].includes(p.estado)) {
+          if (["pendiente", "confirmado", "en_preparacion", "listo_para_servir"].includes(p.estado)) {
             activos++;
           }
         });
         document.getElementById("kpi-ventas").textContent = `$${totalVentas.toFixed(2)}`;
         document.getElementById("kpi-pedidos-activos").textContent = activos;
 
-        // 2. Platos
-        const snapPlatos = await db.collection("productos").where("activo", "==", true).get();
-        document.getElementById("kpi-platos").textContent = snapPlatos.size;
+        const productos = await listarProductos(null, true);
+        document.getElementById("kpi-platos").textContent = productos.length;
 
-        // 3. Usuarios
         const snapUsuarios = await db.collection("usuarios").get();
         document.getElementById("kpi-usuarios").textContent = snapUsuarios.size;
 
@@ -198,19 +201,22 @@
         }
 
         const recientes = pedidos.slice(0, 6);
-        tbody.innerHTML = recientes.map(p => `
-          <tr>
-            <td class="ps-4 fw-bold text-dark">#${p.id.slice(0, 6).toUpperCase()}</td>
-            <td>${p.cliente_nombre || 'Cliente'}</td>
-            <td><span class="badge bg-light text-dark border text-capitalize">${p.tipo_servicio}</span> ${p.mesa_o_direccion}</td>
-            <td class="fw-bold text-danger">$${p.total.toFixed(2)}</td>
-            <td><span class="badge-estado badge-${p.estado}">${p.estado.replace(/_/g, " ")}</span></td>
-            <td class="small text-muted">${p.created_at?.toDate ? p.created_at.toDate().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Hoy'}</td>
-            <td class="text-center">
-              <a href="pedidos.html" class="btn btn-outline-dark btn-sm"><i class="bi bi-pencil-square"></i></a>
-            </td>
-          </tr>
-        `).join("");
+        tbody.innerHTML = recientes.map(p => {
+          const serv = p.tipo_servicio === "retiro" ? "Para Llevar" : "En Mesa";
+          return `
+            <tr>
+              <td class="ps-4 fw-bold text-dark">#${p.id.slice(0, 6).toUpperCase()}</td>
+              <td>${p.cliente_nombre || 'Cliente'}</td>
+              <td><span class="badge bg-light text-dark border">${serv}</span> ${p.mesa_o_direccion}</td>
+              <td class="fw-bold text-danger">$${p.total.toFixed(2)}</td>
+              <td><span class="badge-estado badge-${p.estado}">${p.estado.replace(/_/g, " ")}</span></td>
+              <td class="small text-muted">${p.created_at?.toDate ? p.created_at.toDate().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Hoy'}</td>
+              <td class="text-center">
+                <a href="pedidos.html" class="btn btn-outline-dark btn-sm"><i class="bi bi-pencil-square"></i></a>
+              </td>
+            </tr>
+          `;
+        }).join("");
       } catch (err) {
         console.error("Error cargando pedidos recientes:", err);
       }

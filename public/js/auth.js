@@ -5,7 +5,7 @@
  * Implementa:
  * 1. [PILAR MOO: POLIMORFISMO] en la función protegerPagina()
  * 2. [PATRÓN DE DISEÑO: STATE] en la máquina de estados de pedidos
- * 3. [PILAR MOO: HERENCIA DE ROLES] (cliente, administrador, mesero/repartidor)
+ * 3. [PILAR MOO: HERENCIA DE ROLES] (cliente, administrador, mesero)
  * 4. [SEGURIDAD] Atajo invisible Ctrl+Shift+A para el panel de administración
  */
 
@@ -36,14 +36,14 @@ function navegarA(ruta) {
 /**
  * [PATRÓN STATE]
  * Evita condicionales desordenados dispersos en el código. Define estrictamente
- * qué transiciones de estado son válidas en el ciclo de vida de una comanda.
+ * qué transiciones de estado son válidas en el ciclo de vida de una comanda
+ * (consumo en mesa o para llevar en el local).
  */
 const TRANSICIONES_VALIDAS = {
   pendiente: ["confirmado", "cancelado"],
   confirmado: ["en_preparacion", "cancelado"],
-  en_preparacion: ["listo_para_servir", "en_camino", "cancelado"],
+  en_preparacion: ["listo_para_servir", "cancelado"],
   listo_para_servir: ["entregado"],
-  en_camino: ["entregado"],
   entregado: [], // Estado terminal (inmutable)
   cancelado: []  // Estado terminal (inmutable)
 };
@@ -85,6 +85,11 @@ function protegerPagina(rolesPermitidos = []) {
       // Obtener datos del perfil y rol desde Firestore
       const userDoc = await db.collection("usuarios").doc(user.uid).get();
       const datosUsuario = userDoc.exists ? userDoc.data() : { rol: "cliente" };
+
+      // Si el usuario es administrador y existe el sincronizador en db.js, asegura catálogo oficial
+      if (datosUsuario.rol === "administrador" && typeof sincronizarCatalogoOficialSiAdmin === "function") {
+        sincronizarCatalogoOficialSiAdmin().catch(err => console.warn("Sync catálogo:", err));
+      }
 
       // Si la página restringe roles específicos
       if (rolesPermitidos.length > 0 && !rolesPermitidos.includes(datosUsuario.rol)) {
@@ -155,12 +160,12 @@ async function iniciarSesion(email, password) {
     const cred = await auth.signInWithEmailAndPassword(email, password);
     const doc = await db.collection("usuarios").doc(cred.user.uid).get();
     const rol = doc.exists ? doc.data().rol : "cliente";
-    mostrarToast("¡Bienvenido de nuevo!", "success");
+    mostrarToast("¡Bienvenido a Picantería La Buena Sazón!", "success");
     return { user: cred.user, rol };
   } catch (error) {
     console.error("Error al iniciar sesión:", error);
     let msg = "Error al iniciar sesión";
-    if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
+    if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-login-credentials") {
       msg = "Credenciales incorrectas.";
     } else if (error.code === "auth/invalid-email") {
       msg = "Formato de correo no válido.";
@@ -267,18 +272,26 @@ function actualizarNavbarUsuario(user, datosUsuario) {
 
   const esAdmin = datosUsuario && datosUsuario.rol === "administrador";
   const esPersonal = datosUsuario && (datosUsuario.rol === "mesero" || datosUsuario.rol === "repartidor");
+  const rolLabel = datosUsuario?.rol === "repartidor" ? "mesero" : (datosUsuario?.rol || "cliente");
+
+  const carrito = JSON.parse(localStorage.getItem("carrito_restaurante") || "[]");
+  const totalItems = carrito.reduce((sum, i) => sum + i.cantidad, 0);
 
   userSlot.innerHTML = `
+    <a href="${resolverRuta('carrito.html')}" class="btn btn-outline-light position-relative btn-sm">
+      <i class="bi bi-cart3"></i>
+      <span id="cart-counter" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">${totalItems}</span>
+    </a>
     <div class="dropdown">
-      <button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+      <button class="btn btn-outline-light dropdown-toggle d-flex align-items-center gap-2 btn-sm" type="button" data-bs-toggle="dropdown">
         <i class="bi bi-person-circle"></i>
         <span>${datosUsuario.nombre || user.email}</span>
-        <span class="badge ${esAdmin ? 'bg-danger' : esPersonal ? 'bg-warning text-dark' : 'bg-primary'} text-capitalize">${datosUsuario.rol || 'cliente'}</span>
+        <span class="badge ${esAdmin ? 'bg-danger' : esPersonal ? 'bg-warning text-dark' : 'bg-primary'} text-capitalize">${rolLabel}</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end shadow">
         <li><a class="dropdown-item" href="${resolverRuta('mis-pedidos.html')}"><i class="bi bi-receipt me-2"></i>Mis Pedidos & Facturas</a></li>
         ${esAdmin ? `<li><a class="dropdown-item text-danger fw-bold" href="${resolverRuta('admin/dashboard.html')}"><i class="bi bi-speedometer2 me-2"></i>Panel Administrador</a></li>` : ''}
-        ${esPersonal ? `<li><a class="dropdown-item text-warning fw-bold" href="${resolverRuta('repartidor/entregas.html')}"><i class="bi bi-bicycle me-2"></i>Mis Entregas</a></li>` : ''}
+        ${esPersonal ? `<li><a class="dropdown-item text-warning fw-bold" href="${resolverRuta('repartidor/entregas.html')}"><i class="bi bi-bell me-2"></i>Panel de Mesero</a></li>` : ''}
         <li><hr class="dropdown-divider"></li>
         <li><button class="dropdown-item text-danger" onclick="cerrarSesion()"><i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión</button></li>
       </ul>

@@ -31,17 +31,17 @@ const storage = firebase.storage();
 // ── 4. CONFIGURACIÓN DE CLOUDINARY (ALTERNATIVA GRATIS SIN TARJETA) ─────────
 // Resuelve la limitación de plan Blaze en proyectos nuevos de Firebase Storage
 const CLOUDINARY_CONFIG = {
-  cloudName: "dks8d7xqa", // Reemplazar con tu Cloud Name de Cloudinary (o usar el default)
-  uploadPreset: "restaurante_preset" // Preset unsigned para subidas desde el navegador
+  cloudName: "dks8d7xqa",
+  uploadPreset: "restaurante_preset"
 };
 
 // ── 5. CONSTANTES GLOBALES DE NEGOCIO DEL RESTAURANTE ──────────────────────
 const RESTAURANTE_INFO = {
-  nombre: "Sabor & Fuego - Restaurante Gourmet",
+  nombre: "Picantería La Buena Sazón",
+  subtitulo: "Sucre - 24 de Mayo",
   ruc: "1391784920001",
-  direccion: "Av. Flavio Reyes y Calle 24, Manta - Ecuador",
+  direccion: "Sucre - 24 de Mayo, Manabí - Ecuador",
   telefono: "+593 99 123 4567",
-  email: "contacto@saboryfuego.com",
-  ivaPorcentaje: 0.15, // Tarifa vigente Ecuador (15%)
-  costoEnvioBase: 2.00
+  email: "contacto@labuenasazon.com",
+  ivaPorcentaje: 0.15 // Tarifa vigente Ecuador (15%)
 };

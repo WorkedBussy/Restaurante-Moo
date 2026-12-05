@@ -1,24 +1,25 @@
 /**
  * ============================================================================
- * SISTEMA WEB DE RESTAURANTE & FACTURACIÓN ELECTRÓNICA - ESTILOS VISUALES
+ * PICANTERÍA LA BUENA SAZÓN - ESTILOS VISUALES GLOBALES
  * ============================================================================
  */
 
 :root {
-  --primary-color: #d90429;
-  --primary-hover: #ef233c;
-  --secondary-color: #2b2d42;
-  --dark-color: #1a1a24;
-  --gold-accent: #c59b27;
-  --light-bg: #f8f9fa;
+  --primary-color: #c9362b;
+  --primary-hover: #a8281f;
+  --secondary-color: #0b2559;
+  --ocean-color: #0284c7;
+  --dark-color: #091a3d;
+  --gold-accent: #c8971e;
+  --light-bg: #f6f8fb;
   --card-bg: #ffffff;
-  --text-dark: #212529;
-  --text-muted: #6c757d;
-  --border-radius: 12px;
+  --text-dark: #1f2937;
+  --text-muted: #6b7280;
+  --border-radius: 14px;
   --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 2px 8px rgba(11, 37, 89, 0.06);
+  --shadow-md: 0 6px 18px rgba(11, 37, 89, 0.09);
+  --shadow-lg: 0 12px 28px rgba(11, 37, 89, 0.14);
 }
 
 body {
@@ -34,16 +35,65 @@ main {
   flex: 1;
 }
 
-/* ── NAVBAR MODERNO ──────────────────────────────────────────────────────── */
+/* ── NAVBAR MODERNO Y LOGOS ──────────────────────────────────────────────── */
 .navbar-custom {
-  background: linear-gradient(135deg, #18191f 0%, #2b2d42 100%);
-  border-bottom: 2px solid var(--gold-accent);
+  background: linear-gradient(135deg, #091a3d 0%, #0b2559 60%, #103275 100%);
+  border-bottom: 3px solid var(--gold-accent);
+  box-shadow: 0 4px 14px rgba(9, 26, 61, 0.18);
+}
+
+.navbar-logo-pill {
+  background: #ffffff;
+  padding: 4px 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition: var(--transition);
+}
+
+.navbar-logo-pill:hover {
+  transform: scale(1.02);
+}
+
+.navbar-logo-pill img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
+.hero-emblem-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 16px;
+  display: inline-block;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  border: 4px solid var(--gold-accent);
+}
+
+.hero-emblem-card img {
+  max-width: 240px;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  display: block;
+}
+
+.auth-logo-emblem {
+  width: 145px;
+  height: 145px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 8px;
+  border: 3px solid var(--gold-accent);
+  box-shadow: var(--shadow-md);
 }
 
 .navbar-brand {
   font-weight: 800;
   letter-spacing: -0.5px;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   color: #fff !important;
 }
 
@@ -54,7 +104,7 @@ main {
 .nav-link {
   font-weight: 500;
   transition: var(--transition);
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
 }
 
 .nav-link:hover, .nav-link.active {
@@ -62,10 +112,10 @@ main {
   transform: translateY(-1px);
 }
 
-/* ── TARJETAS DE PLATOS & MENÚ ───────────────────────────────────────────── */
+/* ── TARJETAS DE PLATOS & BEBIDAS ────────────────────────────────────────── */
 .dish-card {
   background: var(--card-bg);
-  border: 1px solid rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(11, 37, 89, 0.08);
   border-radius: var(--border-radius);
   overflow: hidden;
   transition: var(--transition);
@@ -78,18 +128,19 @@ main {
 .dish-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
-  border-color: rgba(217, 4, 41, 0.25);
+  border-color: rgba(201, 54, 43, 0.3);
 }
 
 .dish-img-wrapper {
   position: relative;
   width: 100%;
-  height: 200px;
-  background: #f1f3f5;
+  height: 210px;
+  background: #ffffff;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .dish-img {
@@ -99,7 +150,17 @@ main {
   transition: var(--transition);
 }
 
-.dish-card:hover .dish-img {
+.dish-img-contain {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  background: #ffffff;
+  transition: var(--transition);
+}
+
+.dish-card:hover .dish-img,
+.dish-card:hover .dish-img-contain {
   transform: scale(1.05);
 }
 
@@ -107,7 +168,7 @@ main {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(11, 37, 89, 0.85);
   color: #fff;
   font-size: 0.75rem;
   padding: 4px 10px;
@@ -122,7 +183,7 @@ main {
 }
 
 .dish-body {
-  padding: 1.25rem;
+  padding: 1.2rem;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -130,14 +191,14 @@ main {
 
 .dish-title {
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   margin-bottom: 0.35rem;
   color: var(--secondary-color);
 }
 
 .dish-desc {
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   line-height: 1.4;
   margin-bottom: 1rem;
   flex: 1;
@@ -163,7 +224,7 @@ main {
   background-color: var(--primary-hover);
   border-color: var(--primary-hover);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(217, 4, 41, 0.35);
+  box-shadow: 0 4px 12px rgba(201, 54, 43, 0.35);
 }
 
 .btn-gold {
@@ -174,8 +235,8 @@ main {
 }
 
 .btn-gold:hover {
-  background-color: #b0871d;
-  border-color: #b0871d;
+  background-color: #b08316;
+  border-color: #b08316;
   color: #fff;
 }
 
@@ -191,7 +252,7 @@ main {
 
 .badge-pendiente {
   background-color: #ffeaa7;
-  color: #d63031;
+  color: #c9362b;
 }
 
 .badge-confirmado {
@@ -209,11 +270,6 @@ main {
   color: #0d9488;
 }
 
-.badge-en_camino {
-  background-color: #ede9fe;
-  color: #7c3aed;
-}
-
 .badge-entregado {
   background-color: #dcfce7;
   color: #16a34a;
@@ -226,13 +282,13 @@ main {
 
 /* ── PANEL DE ADMINISTRADOR ──────────────────────────────────────────────── */
 .admin-sidebar {
-  background: #18191f;
-  min-height: calc(100vh - 56px);
+  background: #091a3d;
+  min-height: calc(100vh - 64px);
   color: #fff;
 }
 
 .admin-sidebar .nav-link {
-  color: #adb5bd !important;
+  color: #cbd5e1 !important;
   padding: 12px 18px;
   border-radius: 8px;
   margin-bottom: 4px;
@@ -240,15 +296,16 @@ main {
 
 .admin-sidebar .nav-link:hover,
 .admin-sidebar .nav-link.active {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(200, 151, 30, 0.22);
   color: #fff !important;
+  border-left: 3px solid var(--gold-accent);
 }
 
 .stat-card {
   background: #fff;
   border-radius: var(--border-radius);
   padding: 1.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(11, 37, 89, 0.06);
   box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
@@ -271,7 +328,7 @@ main {
   border-radius: var(--border-radius);
   padding: 1.5rem;
   box-shadow: var(--shadow-sm);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(11, 37, 89, 0.06);
 }
 
 .timeline-step {

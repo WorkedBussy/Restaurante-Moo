@@ -10,10 +10,203 @@
  * 5. [PRECIOS CONGELADOS] Datos embebidos inmutables al momento del pedido.
  */
 
+// ── 0. CATÁLOGO OFICIAL DE BEBIDAS DE PICANTERÍA LA BUENA SAZÓN ─────────────
+const CATEGORIA_BEBIDAS_ID = "cat_bebidas_oficial";
+
+const BEBIDAS_OFICIALES = [
+  {
+    id: "bebida_agua_grande",
+    nombre: "Agua Grande",
+    descripcion: "Botella de agua purificada sin gas tamaño grande, bien fría.",
+    precio: 0.75,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 50,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/agua-grande.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_agua_pequena",
+    nombre: "Agua Pequeña",
+    descripcion: "Botella de agua purificada personal, fresca y ligera.",
+    precio: 0.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 60,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/agua-pequena.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_coca_cola_1l",
+    nombre: "Coca-Cola 1L",
+    descripcion: "Gaseosa Coca-Cola sabor original de 1 litro, ideal para compartir en mesa.",
+    precio: 1.00,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 40,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/coca-cola-1l.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_coca_cola_3l",
+    nombre: "Coca-Cola 3L",
+    descripcion: "Gaseosa Coca-Cola tamaño familiar de 3 litros bien helada.",
+    precio: 3.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 25,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/coca-cola-3l.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_colas_1l",
+    nombre: "Colas de 1L",
+    descripcion: "Gaseosas de 1 litro en sabores variados (Pepsi, 7Up, Golden Naranja y Manzana).",
+    precio: 0.75,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 45,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/colas-1l.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_colas_personales",
+    nombre: "Colas Personales",
+    descripcion: "Gaseosas personales bien heladas en botella de vidrio (Coca-Cola, Fanta, Sprite).",
+    precio: 0.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 60,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/colas-personales.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_fuze_tea",
+    nombre: "Fuze Tea",
+    descripcion: "Té negro helado Fuze Tea sabor limón, refrescante.",
+    precio: 0.75,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 40,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/fuze-tea.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_fuze_tea_personal",
+    nombre: "Fuze Tea Personal",
+    descripcion: "Té helado Fuze Tea en presentación personal.",
+    precio: 0.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 50,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/fuze-tea-personal.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_guitig",
+    nombre: "Güitig",
+    descripcion: "Agua mineral con gas natural Güitig, perfecta para acompañar mariscos.",
+    precio: 0.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 50,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/guitig.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_inka_cola",
+    nombre: "Inca Kola",
+    descripcion: "Gaseosa dorada Inca Kola de sabor dulce tradicional.",
+    precio: 0.75,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 40,
+    tiempo_preparacion: 2,
+    imagen_url: "img/bebidas/inka-cola.jpeg",
+    activo: true
+  },
+  {
+    id: "bebida_jugos_naturales",
+    nombre: "Jugos Naturales",
+    descripcion: "Jugo natural de fruta fresca del día preparado en el local.",
+    precio: 0.50,
+    categoria_id: CATEGORIA_BEBIDAS_ID,
+    categoria_nombre: "Bebidas",
+    stock_actual: 45,
+    tiempo_preparacion: 4,
+    imagen_url: "img/bebidas/jugos-naturales.jpeg",
+    activo: true
+  }
+];
+
+/**
+ * Sincroniza automáticamente las 11 bebidas oficiales y su categoría en Firestore
+ * cuando un administrador inicia sesión o abre cualquier vista.
+ */
+let _syncBebidasEjecutado = false;
+async function sincronizarCatalogoOficialSiAdmin(forzar = false) {
+  if (_syncBebidasEjecutado && !forzar) return;
+  _syncBebidasEjecutado = true;
+
+  try {
+    // 1. Asegurar categoría Bebidas
+    const catRef = db.collection("categorias").doc(CATEGORIA_BEBIDAS_ID);
+    const catDoc = await catRef.get();
+    if (!catDoc.exists) {
+      await catRef.set({
+        nombre: "Bebidas",
+        icono: "bi-cup-straw",
+        activo: true,
+        created_at: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    // 2. Obtener productos actuales para evitar duplicados por nombre o ID
+    const snap = await db.collection("productos").get();
+    const existentesPorId = new Set();
+    const existentesPorNombre = new Set();
+    snap.forEach(d => {
+      existentesPorId.add(d.id);
+      if (d.data().nombre) {
+        existentesPorNombre.add(d.data().nombre.trim().toLowerCase());
+      }
+    });
+
+    // 3. Crear cada bebida faltante con su ID determinístico
+    for (const bebida of BEBIDAS_OFICIALES) {
+      if (!existentesPorId.has(bebida.id) && !existentesPorNombre.has(bebida.nombre.trim().toLowerCase())) {
+        await db.collection("productos").doc(bebida.id).set({
+          nombre: bebida.nombre,
+          descripcion: bebida.descripcion,
+          precio: bebida.precio,
+          categoria_id: bebida.categoria_id,
+          categoria_nombre: bebida.categoria_nombre,
+          stock_actual: bebida.stock_actual,
+          tiempo_preparacion: bebida.tiempo_preparacion,
+          imagen_url: bebida.imagen_url,
+          activo: true,
+          created_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("No se pudo sincronizar automáticamente las bebidas:", err);
+  }
+}
+
 // ── 1. GESTIÓN DE PRODUCTOS / PLATOS DEL MENÚ ───────────────────────────────
 
 /**
- * [ENCAPSULAMIENTO] Obtiene la lista de platos con filtros opcionales.
+ * [ENCAPSULAMIENTO] Obtiene la lista de platos y bebidas con filtros opcionales.
  */
 async function listarProductos(categoriaId = null, soloDisponibles = true) {
   try {
@@ -26,13 +219,33 @@ async function listarProductos(categoriaId = null, soloDisponibles = true) {
     }
     const snapshot = await ref.get();
     const productos = [];
+    const nombresExistentes = new Set();
+    const idsExistentes = new Set();
+
     snapshot.forEach(doc => {
-      productos.push({ id: doc.id, ...doc.data() });
+      const data = doc.data();
+      productos.push({ id: doc.id, ...data });
+      idsExistentes.add(doc.id);
+      if (data.nombre) nombresExistentes.add(data.nombre.trim().toLowerCase());
     });
+
+    // Garantizar que las 11 bebidas oficiales siempre aparezcan disponibles
+    // aunque aún no se hayan sincronizado en Firestore desde el panel admin
+    BEBIDAS_OFICIALES.forEach(b => {
+      const yaExiste = idsExistentes.has(b.id) || nombresExistentes.has(b.nombre.trim().toLowerCase());
+      const coincideCat = !categoriaId || categoriaId === b.categoria_id;
+      if (!yaExiste && coincideCat) {
+        productos.push({ ...b });
+      }
+    });
+
     return productos;
   } catch (error) {
     console.error("Error al listar productos:", error);
-    mostrarToast("Error al cargar los platillos del menú", "error");
+    // Fallback resiliente si hay error de lectura
+    if (!categoriaId || categoriaId === CATEGORIA_BEBIDAS_ID) {
+      return BEBIDAS_OFICIALES.map(b => ({ ...b }));
+    }
     return [];
   }
 }
@@ -43,7 +256,9 @@ async function listarProductos(categoriaId = null, soloDisponibles = true) {
 async function obtenerProducto(id) {
   try {
     const doc = await db.collection("productos").doc(id).get();
-    return doc.exists ? { id: doc.id, ...doc.data() } : null;
+    if (doc.exists) return { id: doc.id, ...doc.data() };
+    const localBebida = BEBIDAS_OFICIALES.find(b => b.id === id);
+    return localBebida ? { ...localBebida } : null;
   } catch (error) {
     console.error("Error al obtener producto:", error);
     return null;
@@ -81,7 +296,14 @@ async function crearProducto(datos) {
 async function actualizarProducto(id, datos) {
   try {
     datos.updated_at = firebase.firestore.FieldValue.serverTimestamp();
-    await db.collection("productos").doc(id).update(datos);
+    const ref = db.collection("productos").doc(id);
+    const snap = await ref.get();
+    if (snap.exists) {
+      await ref.update(datos);
+    } else {
+      const base = BEBIDAS_OFICIALES.find(b => b.id === id) || {};
+      await ref.set({ ...base, ...datos, activo: true, created_at: firebase.firestore.FieldValue.serverTimestamp() });
+    }
     return true;
   } catch (error) {
     console.error("Error al actualizar producto:", error);
@@ -113,11 +335,17 @@ async function eliminarProducto(id) {
  * Garantiza lectura y escritura atómica en Firestore.
  */
 async function descontarStock(productoId, cantidad, motivo = "Venta por Pedido", usuarioId = "") {
+  const esBebidaOficial = BEBIDAS_OFICIALES.some(b => b.id === productoId);
+
   await db.runTransaction(async (transaction) => {
     const prodRef = db.collection("productos").doc(productoId);
     const prodDoc = await transaction.get(prodRef);
 
     if (!prodDoc.exists) {
+      if (esBebidaOficial) {
+        // Si es una bebida oficial aún no sembrada por un admin, no bloqueamos el pedido
+        return;
+      }
       throw new Error(`El producto con ID ${productoId} no existe.`);
     }
 
@@ -190,7 +418,7 @@ async function crearPedido(datosPedido) {
       cliente_nombre: datosPedido.cliente_nombre,
       cliente_email: datosPedido.cliente_email || "",
       cliente_telefono: datosPedido.cliente_telefono || "",
-      tipo_servicio: datosPedido.tipo_servicio || "comedor", // "comedor" (mesa) | "delivery" | "retiro"
+      tipo_servicio: datosPedido.tipo_servicio || "comedor", // "comedor" (mesa) | "retiro" (para llevar)
       mesa_o_direccion: datosPedido.mesa_o_direccion || "Mesa General",
       forma_pago: datosPedido.forma_pago, // "efectivo" | "transferencia" | "tarjeta"
       comprobante_url: datosPedido.comprobante_url || null,
@@ -198,7 +426,6 @@ async function crearPedido(datosPedido) {
       
       // Montos económicos
       subtotal: parseFloat(datosPedido.subtotal) || 0,
-      tarifa_envio: parseFloat(datosPedido.tarifa_envio) || 0,
       iva_monto: parseFloat(datosPedido.iva_monto) || 0,
       total: parseFloat(datosPedido.total) || 0,
 
@@ -211,7 +438,7 @@ async function crearPedido(datosPedido) {
 
       // [PATRÓN STATE]: Estado inicial
       estado: "pendiente",
-      repartidor_o_mesero_id: null,
+      mesero_id: null,
       tiempo_estimado: null,
 
       // [PRECIOS CONGELADOS]: Detalles embebidos en el documento
@@ -278,13 +505,13 @@ async function cambiarEstadoPedido(pedidoId, pedidoActual, nuevoEstado, usuarioI
 }
 
 /**
- * Asigna un mesero o repartidor a la comanda.
+ * Asigna un mesero a la comanda.
  */
 async function asignarPersonalPedido(pedidoId, personalId, personalNombre) {
   try {
     await db.collection("pedidos").doc(pedidoId).update({
-      repartidor_o_mesero_id: personalId,
-      repartidor_o_mesero_nombre: personalNombre,
+      mesero_id: personalId,
+      mesero_nombre: personalNombre,
       updated_at: firebase.firestore.FieldValue.serverTimestamp()
     });
     return true;
@@ -295,7 +522,7 @@ async function asignarPersonalPedido(pedidoId, personalId, personalNombre) {
 }
 
 /**
- * Notifica el tiempo estimado de entrega/servicio (5, 10, 15, 30 min).
+ * Notifica el tiempo estimado de preparación/servicio (5, 10, 15, 25 min).
  */
 async function actualizarTiempoEstimado(pedidoId, minutos) {
   try {
@@ -360,17 +587,33 @@ async function obtenerPedido(pedidoId) {
   }
 }
 
-// ── 4. CATEGORÍAS & MESAS DEL RESTAURANTE ───────────────────────────────────
+// ── 4. CATEGORÍAS DEL RESTAURANTE ───────────────────────────────────────────
 
 async function listarCategorias() {
   try {
     const snap = await db.collection("categorias").where("activo", "==", true).get();
     const categorias = [];
-    snap.forEach(doc => categorias.push({ id: doc.id, ...doc.data() }));
+    let tieneBebidas = false;
+    snap.forEach(doc => {
+      const d = doc.data();
+      categorias.push({ id: doc.id, ...d });
+      if (doc.id === CATEGORIA_BEBIDAS_ID || (d.nombre && d.nombre.toLowerCase().includes("bebida"))) {
+        tieneBebidas = true;
+      }
+    });
+
+    if (!tieneBebidas) {
+      categorias.push({
+        id: CATEGORIA_BEBIDAS_ID,
+        nombre: "Bebidas",
+        icono: "bi-cup-straw",
+        activo: true
+      });
+    }
     return categorias;
   } catch (error) {
     console.error("Error al listar categorías:", error);
-    return [];
+    return [{ id: CATEGORIA_BEBIDAS_ID, nombre: "Bebidas", icono: "bi-cup-straw", activo: true }];
   }
 }
 
@@ -401,7 +644,6 @@ async function crearCategoria(nombre, icono = "bi-tag") {
 async function subirImagen(archivo, carpeta = "restaurante") {
   if (!archivo) return null;
 
-  // Intentar primero con Cloudinary si está configurado
   if (typeof CLOUDINARY_CONFIG !== "undefined" && CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset) {
     try {
       const formData = new FormData();
@@ -423,7 +665,6 @@ async function subirImagen(archivo, carpeta = "restaurante") {
     }
   }
 
-  // Fallback con Firebase Storage (generando nombre único con timestamp)
   const nombreUnico = `${carpeta}/${Date.now()}_${archivo.name.replace(/[^a-zA-Z0-9._-]/g, "")}`;
   const ref = storage.ref(nombreUnico);
   await ref.put(archivo);

@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Platillos & Stock | Sabor & Fuego</title>
+  <title>Menú, Platillos & Bebidas | Picantería La Buena Sazón</title>
+  <link rel="icon" type="image/jpeg" href="../img/logos/logo-emblema.jpeg">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="bg-light">
 
-  <!-- NAVBAR SUPERIOR -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 shadow-sm border-bottom border-danger">
-    <a class="navbar-brand fw-bold" href="dashboard.html">
-      <i class="bi bi-fire text-danger me-2"></i>Sabor & Fuego <span class="badge bg-danger ms-2 small">ADMIN</span>
+  <!-- NAVBAR SUPERIOR (Logo 1) -->
+  <nav class="navbar navbar-expand-lg navbar-custom px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
+      <span class="navbar-logo-pill">
+        <img src="../img/logos/logo-banner.jpeg" alt="Picantería La Buena Sazón">
+      </span>
+      <span class="badge bg-danger ms-2 small">ADMIN</span>
     </a>
     <div class="ms-auto d-flex align-items-center gap-2">
       <a href="../index.html" class="btn btn-outline-light btn-sm"><i class="bi bi-house-door me-1"></i>Ir al Inicio</a>
@@ -26,10 +30,14 @@
     <div class="row">
       <!-- SIDEBAR -->
       <nav class="col-md-3 col-lg-2 d-md-block admin-sidebar p-3">
+        <div class="text-center mb-3 pb-3 border-bottom border-secondary">
+          <img src="../img/logos/logo-emblema.jpeg" alt="Logo" class="rounded-circle bg-white p-1" style="width: 68px; height: 68px; object-fit: contain;">
+          <div class="small fw-bold mt-2 text-warning">La Buena Sazón</div>
+        </div>
         <ul class="nav flex-column">
           <li class="nav-item"><a class="nav-link" href="dashboard.html"><i class="bi bi-speedometer2 me-2"></i>Métricas</a></li>
           <li class="nav-item"><a class="nav-link" href="pedidos.html"><i class="bi bi-receipt-cutoff me-2"></i>Gestión de Pedidos</a></li>
-          <li class="nav-item"><a class="nav-link active" href="productos.html"><i class="bi bi-egg-fried me-2"></i>Platos & Stock</a></li>
+          <li class="nav-item"><a class="nav-link active" href="productos.html"><i class="bi bi-cup-straw me-2"></i>Menú & Bebidas</a></li>
           <li class="nav-item"><a class="nav-link" href="categorias.html"><i class="bi bi-tags me-2"></i>Categorías</a></li>
           <li class="nav-item"><a class="nav-link" href="usuarios.html"><i class="bi bi-people me-2"></i>Personal & Usuarios</a></li>
         </ul>
@@ -37,34 +45,37 @@
 
       <!-- ÁREA PRINCIPAL -->
       <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
-        <div class="d-flex justify-content-between flex-wrap align-items-center pb-2 mb-3 border-bottom">
+        <div class="d-flex justify-content-between flex-wrap align-items-center pb-2 mb-3 border-bottom gap-2">
           <div>
-            <h2 class="fw-bold mb-0">Catálogo de Platillos & Stock</h2>
+            <h2 class="fw-bold mb-0" style="color: var(--secondary-color);">Catálogo de Platillos, Bebidas & Stock</h2>
             <p class="text-muted small mb-0">Control de inventario con transacciones concurrentes ACID</p>
           </div>
-          <div class="d-flex gap-2">
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-primary btn-sm" onclick="sincronizarBebidasManual()">
+              <i class="bi bi-arrow-repeat me-1"></i>Sincronizar 11 Bebidas
+            </button>
             <button class="btn btn-outline-secondary btn-sm" onclick="cargarPlatosSemilla()">
-              <i class="bi bi-magic me-1"></i>Cargar Menú de Ejemplo
+              <i class="bi bi-magic me-1"></i>Cargar Platos de Picantería
             </button>
             <button class="btn btn-primary-custom btn-sm" onclick="abrirModalCrear()">
-              <i class="bi bi-plus-lg me-1"></i>Nuevo Platillo
+              <i class="bi bi-plus-lg me-1"></i>Nuevo Producto
             </button>
           </div>
         </div>
 
-        <!-- TABLA DE PLATOS -->
+        <!-- TABLA DE PLATOS Y BEBIDAS -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
           <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th class="ps-4" style="width: 70px;">Foto</th>
-                    <th>Platillo / Descripción</th>
+                    <th class="ps-4" style="width: 75px;">Foto</th>
+                    <th>Nombre / Descripción</th>
                     <th>Categoría</th>
                     <th class="text-end">Precio</th>
                     <th class="text-center">Stock Actual</th>
-                    <th class="text-center">Tiempo Prep.</th>
+                    <th class="text-center">Tiempo</th>
                     <th class="text-center">Estado</th>
                     <th class="text-center" style="width: 120px;">Acciones</th>
                   </tr>
@@ -80,12 +91,12 @@
     </div>
   </div>
 
-  <!-- MODAL CREAR / EDITAR PLATILLO -->
+  <!-- MODAL CREAR / EDITAR PRODUCTO -->
   <div class="modal fade" id="modalProducto" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content rounded-4 border-0">
         <div class="modal-header border-bottom">
-          <h5 class="modal-title fw-bold" id="modalProductoTitulo">Nuevo Platillo</h5>
+          <h5 class="modal-title fw-bold" id="modalProductoTitulo">Nuevo Platillo / Bebida</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <form id="form-producto" onsubmit="guardarProducto(event)">
@@ -94,8 +105,8 @@
 
             <div class="row g-3 mb-3">
               <div class="col-md-8">
-                <label class="form-label fw-semibold">Nombre del Platillo *</label>
-                <input type="text" id="prod-nombre" class="form-control" placeholder="Ej: Bife de Chorizo a la Leña" required>
+                <label class="form-label fw-semibold">Nombre del Producto *</label>
+                <input type="text" id="prod-nombre" class="form-control" placeholder="Ej: Encebollado Mixto, Coca-Cola 1L..." required>
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Categoría *</label>
@@ -106,34 +117,34 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label fw-semibold">Descripción / Ingredientes</label>
-              <textarea id="prod-descripcion" class="form-control" rows="2" placeholder="Detalles, guarnición o preparación del plato..."></textarea>
+              <label class="form-label fw-semibold">Descripción / Detalles</label>
+              <textarea id="prod-descripcion" class="form-control" rows="2" placeholder="Ingredientes, tamaño o detalles de presentación..."></textarea>
             </div>
 
             <div class="row g-3 mb-3">
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Precio de Venta ($) *</label>
-                <input type="number" step="0.01" id="prod-precio" class="form-control" placeholder="15.50" min="0.10" required>
+                <input type="number" step="0.01" id="prod-precio" class="form-control" placeholder="3.50" min="0.10" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">Stock Inicial / Porciones *</label>
-                <input type="number" id="prod-stock" class="form-control" placeholder="20" min="0" required>
+                <label class="form-label fw-semibold">Stock Inicial *</label>
+                <input type="number" id="prod-stock" class="form-control" placeholder="30" min="0" required>
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Tiempo Prep. (Minutos)</label>
-                <input type="number" id="prod-tiempo" class="form-control" placeholder="20" min="5" value="15">
+                <input type="number" id="prod-tiempo" class="form-control" placeholder="10" min="1" value="10">
               </div>
             </div>
 
             <div class="mb-3">
-              <label class="form-label fw-semibold">Fotografía del Platillo (Cloudinary / Storage)</label>
+              <label class="form-label fw-semibold">Fotografía del Producto</label>
               <input type="file" id="prod-imagen-file" class="form-control" accept="image/*">
-              <small class="text-muted">Si no seleccionas una imagen, se asignará una foto gourmet de alta calidad automáticamente.</small>
+              <small class="text-muted">Opcional: si ya tiene foto o no subes archivo, se conserva la imagen asignada.</small>
             </div>
           </div>
           <div class="modal-footer border-top">
             <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" id="btn-guardar-prod" class="btn btn-primary-custom">Guardar Platillo</button>
+            <button type="submit" id="btn-guardar-prod" class="btn btn-primary-custom">Guardar Producto</button>
           </div>
         </form>
       </div>
@@ -161,19 +172,24 @@
 
     async function iniciarPagina() {
       modalBS = new bootstrap.Modal(document.getElementById("modalProducto"));
+      await sincronizarCatalogoOficialSiAdmin(true);
       await cargarCategorias();
       await cargarCatalogo();
+    }
+
+    async function sincronizarBebidasManual() {
+      await sincronizarCatalogoOficialSiAdmin(true);
+      await cargarCategorias();
+      await cargarCatalogo();
+      mostrarToast("Las 11 bebidas oficiales están sincronizadas en Firestore", "success");
     }
 
     async function cargarCategorias() {
       try {
         listaCategorias = await listarCategorias();
-        // Si no existen categorías aún, sembramos las básicas de restaurante
-        if (listaCategorias.length === 0) {
-          await crearCategoria("Entradas & Tapas", "bi-egg");
-          await crearCategoria("Platos Fuertes & Cortes", "bi-fire");
-          await crearCategoria("Bebidas & Coctelería", "bi-cup-straw");
-          await crearCategoria("Postres de Autor", "bi-cake");
+        if (listaCategorias.length <= 1) {
+          await crearCategoria("Ceviches & Mariscos", "bi-water");
+          await crearCategoria("Platos Típicos", "bi-fire");
           listaCategorias = await listarCategorias();
         }
 
@@ -195,37 +211,44 @@
           tbody.innerHTML = `
             <tr>
               <td colspan="8" class="text-center py-5 text-muted">
-                No hay platos registrados. Haz clic en <strong>"Cargar Menú de Ejemplo"</strong> para agregar datos listos para tu presentación.
+                No hay productos registrados. Haz clic en <strong>"Sincronizar 11 Bebidas"</strong>.
               </td>
             </tr>
           `;
           return;
         }
 
-        tbody.innerHTML = listaProductos.map(p => `
-          <tr>
-            <td class="ps-4">
-              <img src="${p.imagen_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=150&q=80'}" class="rounded-3" style="width: 48px; height: 48px; object-fit: cover;">
-            </td>
-            <td>
-              <span class="fw-bold text-dark d-block">${p.nombre}</span>
-              <small class="text-muted d-block text-truncate" style="max-width: 280px;">${p.descripcion || ''}</small>
-            </td>
-            <td><span class="badge bg-light text-dark border">${p.categoria_nombre || 'General'}</span></td>
-            <td class="text-end fw-bold text-dark">$${p.precio.toFixed(2)}</td>
-            <td class="text-center">
-              <span class="badge ${p.stock_actual <= 5 ? 'bg-danger' : 'bg-dark'}">${p.stock_actual} disp.</span>
-            </td>
-            <td class="text-center text-muted small"><i class="bi bi-clock me-1"></i>${p.tiempo_preparacion || 15}m</td>
-            <td class="text-center">
-              <span class="badge ${p.activo ? 'bg-success' : 'bg-secondary'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
-            </td>
-            <td class="text-center">
-              <button class="btn btn-outline-primary btn-sm me-1" onclick="editarProducto('${p.id}')" title="Editar"><i class="bi bi-pencil"></i></button>
-              <button class="btn btn-outline-danger btn-sm" onclick="desactivarProducto('${p.id}')" title="Desactivar"><i class="bi bi-trash"></i></button>
-            </td>
-          </tr>
-        `).join("");
+        tbody.innerHTML = listaProductos.map(p => {
+          const imgPath = (p.imagen_url && !p.imagen_url.startsWith("http") && !p.imagen_url.startsWith("../"))
+            ? `../${p.imagen_url}`
+            : (p.imagen_url || "../img/logos/logo-emblema.jpeg");
+          const esBebida = (p.categoria_nombre || "").toLowerCase().includes("bebida") || imgPath.includes("bebidas/");
+
+          return `
+            <tr>
+              <td class="ps-4">
+                <img src="${imgPath}" class="rounded-3 bg-white border" style="width: 50px; height: 50px; object-fit: ${esBebida ? 'contain' : 'cover'}; padding: ${esBebida ? '2px' : '0'};">
+              </td>
+              <td>
+                <span class="fw-bold text-dark d-block">${p.nombre}</span>
+                <small class="text-muted d-block text-truncate" style="max-width: 280px;">${p.descripcion || ''}</small>
+              </td>
+              <td><span class="badge bg-light text-dark border">${p.categoria_nombre || 'Bebidas'}</span></td>
+              <td class="text-end fw-bold text-dark">$${p.precio.toFixed(2)}</td>
+              <td class="text-center">
+                <span class="badge ${p.stock_actual <= 5 ? 'bg-danger' : 'bg-dark'}">${p.stock_actual} disp.</span>
+              </td>
+              <td class="text-center text-muted small"><i class="bi bi-clock me-1"></i>${p.tiempo_preparacion || 5}m</td>
+              <td class="text-center">
+                <span class="badge ${p.activo !== false ? 'bg-success' : 'bg-secondary'}">${p.activo !== false ? 'Activo' : 'Inactivo'}</span>
+              </td>
+              <td class="text-center">
+                <button class="btn btn-outline-primary btn-sm me-1" onclick="editarProducto('${p.id}')" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-outline-danger btn-sm" onclick="desactivarProducto('${p.id}')" title="Desactivar"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        }).join("");
       } catch (err) {
         console.error("Error cargando productos:", err);
       }
@@ -234,7 +257,7 @@
     function abrirModalCrear() {
       document.getElementById("prod-id").value = "";
       document.getElementById("form-producto").reset();
-      document.getElementById("modalProductoTitulo").textContent = "Nuevo Platillo Gourmet";
+      document.getElementById("modalProductoTitulo").textContent = "Nuevo Platillo o Bebida";
       modalBS.show();
     }
 
@@ -248,8 +271,8 @@
       document.getElementById("prod-descripcion").value = p.descripcion || "";
       document.getElementById("prod-precio").value = p.precio;
       document.getElementById("prod-stock").value = p.stock_actual;
-      document.getElementById("prod-tiempo").value = p.tiempo_preparacion || 15;
-      document.getElementById("modalProductoTitulo").textContent = "Editar Platillo";
+      document.getElementById("prod-tiempo").value = p.tiempo_preparacion || 5;
+      document.getElementById("modalProductoTitulo").textContent = "Editar Producto";
       modalBS.show();
     }
 
@@ -262,7 +285,7 @@
       const desc = document.getElementById("prod-descripcion").value;
       const precio = parseFloat(document.getElementById("prod-precio").value);
       const stock = parseInt(document.getElementById("prod-stock").value, 10);
-      const tiempo = parseInt(document.getElementById("prod-tiempo").value, 10) || 15;
+      const tiempo = parseInt(document.getElementById("prod-tiempo").value, 10) || 10;
       const archivo = document.getElementById("prod-imagen-file").files[0];
       const btn = document.getElementById("btn-guardar-prod");
 
@@ -276,7 +299,6 @@
         }
 
         if (id) {
-          // Actualización
           const datosActualizar = {
             nombre,
             categoria_id: catId,
@@ -288,9 +310,8 @@
           };
           if (imagen_url) datosActualizar.imagen_url = imagen_url;
           await actualizarProducto(id, datosActualizar);
-          mostrarToast("Platillo actualizado exitosamente", "success");
+          mostrarToast("Producto actualizado exitosamente", "success");
         } else {
-          // Creación
           await crearProducto({
             nombre,
             categoria_id: catId,
@@ -299,93 +320,67 @@
             precio,
             stock_actual: stock,
             tiempo_preparacion: tiempo,
-            imagen_url: imagen_url || "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80"
+            imagen_url: imagen_url || "img/logos/logo-emblema.jpeg"
           });
-          mostrarToast("Platillo creado exitosamente", "success");
+          mostrarToast("Producto creado exitosamente", "success");
         }
 
         modalBS.hide();
         await cargarCatalogo();
       } catch (err) {
-        mostrarToast(err.message || "Error al guardar el platillo", "error");
+        mostrarToast(err.message || "Error al guardar", "error");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = "Guardar Platillo";
+        btn.innerHTML = "Guardar Producto";
       }
     }
 
     async function desactivarProducto(id) {
-      if (confirm("¿Estás seguro de desactivar este platillo del menú?")) {
+      if (confirm("¿Estás seguro de desactivar este producto del menú?")) {
         await eliminarProducto(id);
-        mostrarToast("Platillo desactivado", "info");
+        mostrarToast("Producto desactivado", "info");
         await cargarCatalogo();
       }
     }
 
-    // CARGA DE EJEMPLO PARA LA DEFENSA / PRESENTACIÓN
     async function cargarPlatosSemilla() {
-      if (!confirm("¿Deseas cargar el menú de demostración para el restaurante?")) return;
+      if (!confirm("¿Deseas cargar platillos típicos de Picantería de ejemplo junto a las bebidas?")) return;
       
-      const platosSemilla = [
+      const platosPicanteria = [
         {
-          nombre: "Bife Angosto a las Brasas",
-          categoria: "Platos Fuertes & Cortes",
-          desc: "Corte selecto de 400g madurado 21 días, acompañado con papas rústicas al romero.",
-          precio: 18.50,
+          nombre: "Encebollado Mixto Manabita",
+          categoria: "Platos Típicos",
+          desc: "Albacora fresca, yuca suave, camarón, cebolla curtida, chifle y limón.",
+          precio: 4.50,
+          stock: 35,
+          tiempo: 10,
+          img: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80"
+        },
+        {
+          nombre: "Ceviche Mixto La Buena Sazón",
+          categoria: "Ceviches & Mariscos",
+          desc: "Pesca del día, camarón y concha en salsa cítrica manabita con maní y aguacate.",
+          precio: 7.50,
           stock: 25,
-          tiempo: 20,
-          img: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Risotto de Hongos & Trufa",
-          categoria: "Platos Fuertes & Cortes",
-          desc: "Arroz arborio cocido a fuego lento con setas silvestres, parmesano reggiano y aceite de trufa blanca.",
-          precio: 14.00,
-          stock: 30,
-          tiempo: 18,
-          img: "https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Ceviche de Corvina Tradicional",
-          categoria: "Entradas & Tapas",
-          desc: "Pescado fresco marinado en limón sutil, cebolla colorada, maíz tostado y chifle artesanal.",
-          precio: 9.50,
-          stock: 40,
           tiempo: 12,
           img: "https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=600&q=80"
         },
         {
-          nombre: "Carpaccio de Salmón Ahumado",
-          categoria: "Entradas & Tapas",
-          desc: "Láminas finas de salmón noruego, alcaparras baby, reducción balsámica y tostadas brioche.",
-          precio: 11.00,
-          stock: 20,
-          tiempo: 10,
-          img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Volcán de Chocolate Belga",
-          categoria: "Postres de Autor",
-          desc: "Bizcocho tibio relleno de chocolate 70% fluido, acompañado de helado artesanal de vainilla Bourbon.",
+          nombre: "Cazuela de Mariscos al Horno",
+          categoria: "Ceviches & Mariscos",
+          desc: "Masa de verde y maní artesanal horneada con pescado, camarón y calamar.",
           precio: 6.50,
-          stock: 35,
-          tiempo: 12,
-          img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Cóctel Ahumado de Frutos Rojos",
-          categoria: "Bebidas & Coctelería",
-          desc: "Mezcla de gin infusionado con frutos del bosque, romero flameado y agua tónica botánica.",
-          precio: 7.00,
-          stock: 50,
-          tiempo: 8,
-          img: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=600&q=80"
+          stock: 20,
+          tiempo: 18,
+          img: "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=600&q=80"
         }
       ];
 
       try {
-        for (const item of platosSemilla) {
-          let cat = listaCategorias.find(c => c.nombre.includes(item.categoria.split(" ")[0]));
+        for (const item of platosPicanteria) {
+          const yaExiste = listaProductos.some(p => p.nombre.toLowerCase() === item.nombre.toLowerCase());
+          if (yaExiste) continue;
+          let cat = listaCategorias.find(c => c.nombre.toLowerCase().includes(item.categoria.split(" ")[0].toLowerCase()));
           await crearProducto({
             nombre: item.nombre,
             categoria_id: cat ? cat.id : (listaCategorias[0]?.id || "cat_1"),
@@ -397,10 +392,11 @@
             imagen_url: item.img
           });
         }
-        mostrarToast("¡Menú de ejemplo cargado con éxito!", "success");
+        await sincronizarCatalogoOficialSiAdmin(true);
+        mostrarToast("¡Platos típicos y bebidas cargados con éxito!", "success");
         await cargarCatalogo();
       } catch (err) {
-        mostrarToast("Error al cargar menú semilla: " + err.message, "error");
+        mostrarToast("Error al cargar menú: " + err.message, "error");
       }
     }
   </script>

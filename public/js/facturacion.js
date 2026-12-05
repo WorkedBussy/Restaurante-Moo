@@ -25,7 +25,7 @@ class EstrategiaPago {
 }
 
 /**
- * [STRATEGY CONCRETA 1]: Pago en Efectivo (Contra entrega o en caja)
+ * [STRATEGY CONCRETA 1]: Pago en Efectivo (En mesa o en caja)
  */
 class PagoEfectivoStrategy extends EstrategiaPago {
   async procesar(datosPago) {
@@ -33,7 +33,7 @@ class PagoEfectivoStrategy extends EstrategiaPago {
       exito: true,
       forma_pago: "efectivo",
       comprobante_url: null,
-      mensaje: "Pedido registrado para pago en efectivo al recibir o en mesa."
+      mensaje: "Pedido registrado para pago en efectivo en caja o mesa."
     };
   }
 }
@@ -46,7 +46,6 @@ class PagoTransferenciaStrategy extends EstrategiaPago {
     if (!datosPago.archivoComprobante) {
       throw new Error("Debe adjuntar el comprobante o captura de la transferencia bancaria.");
     }
-    // Subir imagen a la nube
     const url = await subirImagen(datosPago.archivoComprobante, "comprobantes_pago");
     return {
       exito: true,
@@ -62,7 +61,6 @@ class PagoTransferenciaStrategy extends EstrategiaPago {
  */
 class PagoTarjetaStrategy extends EstrategiaPago {
   async procesar(datosPago) {
-    // Simula validación y tokenización de tarjeta
     const refTransaccion = "TXN-" + Math.floor(100000 + Math.random() * 900000);
     return {
       exito: true,
@@ -101,20 +99,21 @@ const ModuloFacturacion = {
   /**
    * Calcula el desglose tributario con base en la tarifa del restaurante.
    */
-  calcularMontos(items, tarifaEnvio = 0, aplicarPropina = false) {
+  calcularMontos(items, aplicarPropina = false) {
     let subtotalSinImpuestos = 0;
     items.forEach(item => {
       subtotalSinImpuestos += item.precio_unitario * item.cantidad;
     });
 
-    const porcentajeIva = (typeof RESTAURANTE_INFO !== "undefined" && RESTAURANTE_INFO.ivaPorcentaje) ? RESTAURANTE_INFO.ivaPorcentaje : 0.15;
+    const porcentajeIva = (typeof RESTAURANTE_INFO !== "undefined" && RESTAURANTE_INFO.ivaPorcentaje)
+      ? RESTAURANTE_INFO.ivaPorcentaje
+      : 0.15;
     const iva = subtotalSinImpuestos * porcentajeIva;
     const propinaServicio = aplicarPropina ? (subtotalSinImpuestos * 0.10) : 0;
-    const total = subtotalSinImpuestos + iva + tarifaEnvio + propinaServicio;
+    const total = subtotalSinImpuestos + iva + propinaServicio;
 
     return {
       subtotal: parseFloat(subtotalSinImpuestos.toFixed(2)),
-      tarifaEnvio: parseFloat(tarifaEnvio.toFixed(2)),
       porcentajeIva: porcentajeIva * 100,
       iva: parseFloat(iva.toFixed(2)),
       propinaServicio: parseFloat(propinaServicio.toFixed(2)),
@@ -130,16 +129,15 @@ const ModuloFacturacion = {
     const mes = String(fecha.getMonth() + 1).padStart(2, "0");
     const anio = fecha.getFullYear();
     const fechaStr = `${dia}${mes}${anio}`;
-    const tipoComprobante = "01"; // 01 = Factura
+    const tipoComprobante = "01";
     const rucEmisor = ruc.padEnd(13, "0").slice(0, 13);
-    const tipoAmbiente = "1"; // 1 = Pruebas / 2 = Producción
+    const tipoAmbiente = "1";
     const serie = "001001";
     const secuencial = String(Math.floor(100000000 + Math.random() * 900000000)).slice(0, 9);
     const codigoNumerico = "12345678";
     const tipoEmision = "1";
 
     const base = `${fechaStr}${tipoComprobante}${rucEmisor}${tipoAmbiente}${serie}${secuencial}${codigoNumerico}${tipoEmision}`;
-    // Dígito verificador módulo 11
     let suma = 0;
     let factor = 2;
     for (let i = base.length - 1; i >= 0; i--) {
@@ -157,11 +155,16 @@ const ModuloFacturacion = {
    */
   imprimirFacturaHTML(pedido) {
     const info = (typeof RESTAURANTE_INFO !== "undefined") ? RESTAURANTE_INFO : {
-      nombre: "Sabor & Fuego - Restaurante Gourmet",
+      nombre: "Picantería La Buena Sazón",
+      subtitulo: "Sucre - 24 de Mayo",
       ruc: "1391784920001",
-      direccion: "Av. Flavio Reyes y Calle 24, Manta",
+      direccion: "Sucre - 24 de Mayo, Manabí - Ecuador",
       telefono: "+593 99 123 4567"
     };
+
+    const logoUrl = (typeof resolverRuta === "function")
+      ? resolverRuta("img/logos/logo-banner.jpeg")
+      : "/img/logos/logo-banner.jpeg";
 
     const claveAcceso = this.generarClaveAcceso(info.ruc, new Date(pedido.created_at?.toDate?.() || Date.now()));
     const numFactura = `001-001-${String(pedido.id || "000001").slice(-9).padStart(9, "0")}`;
@@ -175,6 +178,8 @@ const ModuloFacturacion = {
       </tr>
     `).join("");
 
+    const servicioTexto = pedido.tipo_servicio === "retiro" ? "PARA LLEVAR (RETIRO)" : "EN MESA (COMEDOR)";
+
     const facturaVentana = window.open("", "_blank", "width=850,height=900");
     facturaVentana.document.write(`
       <!DOCTYPE html>
@@ -184,15 +189,15 @@ const ModuloFacturacion = {
         <title>Factura Electrónica #${numFactura}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #222; }
-          .header-box { display: flex; justify-content: space-between; border-bottom: 2px solid #e63946; padding-bottom: 15px; }
-          .title { color: #e63946; font-size: 22px; font-weight: bold; margin: 0; }
+          .header-box { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0b2559; padding-bottom: 15px; gap: 20px; }
+          .title { color: #0b2559; font-size: 20px; font-weight: bold; margin: 6px 0 4px 0; }
           .datos-empresa, .datos-cliente { font-size: 13px; line-height: 1.5; }
           .factura-box { border: 1px solid #ccc; border-radius: 8px; padding: 12px; background: #fafafa; font-size: 12px; }
           .clave-box { font-family: monospace; font-size: 11px; word-break: break-all; background: #eee; padding: 6px; border-radius: 4px; margin-top: 6px; }
           table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-          th { background: #1d3557; color: white; padding: 8px; text-align: left; }
+          th { background: #0b2559; color: white; padding: 8px; text-align: left; }
           .totales-table { width: 300px; margin-left: auto; margin-top: 15px; font-size: 13px; }
-          .btn-print { background: #e63946; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
+          .btn-print { background: #c9362b; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
           @media print { .no-print { display: none; } body { margin: 0; } }
         </style>
       </head>
@@ -203,14 +208,15 @@ const ModuloFacturacion = {
 
         <div class="header-box">
           <div class="datos-empresa">
+            <img src="${logoUrl}" alt="${info.nombre}" style="max-height: 75px; width: auto; display: block; margin-bottom: 6px;">
             <h2 class="title">${info.nombre}</h2>
-            <p><strong>R.U.C.:</strong> ${info.ruc}<br>
+            <p style="margin:0;"><strong>R.U.C.:</strong> ${info.ruc}<br>
             <strong>Dirección Matriz:</strong> ${info.direccion}<br>
             <strong>Teléfono:</strong> ${info.telefono}<br>
             <strong>Obligado a llevar contabilidad:</strong> SÍ</p>
           </div>
           <div class="factura-box" style="width: 320px;">
-            <p><strong>FACTURA ELECTRÓNICA</strong><br>
+            <p style="margin-top:0;"><strong>FACTURA ELECTRÓNICA</strong><br>
             <strong>No.:</strong> ${numFactura}<br>
             <strong>Fecha de Emisión:</strong> ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}<br>
             <strong>Estado SRI:</strong> <span style="color:green; font-weight:bold;">AUTORIZADO</span></p>
@@ -226,7 +232,7 @@ const ModuloFacturacion = {
               <td><strong>Identificación:</strong> ${pedido.factura_datos?.identificacion || '9999999999999'}</td>
             </tr>
             <tr>
-              <td><strong>Servicio / Ubicación:</strong> ${pedido.tipo_servicio.toUpperCase()} - ${pedido.mesa_o_direccion}</td>
+              <td><strong>Servicio / Mesa:</strong> ${servicioTexto} — ${pedido.mesa_o_direccion}</td>
               <td><strong>Forma de Pago:</strong> ${pedido.forma_pago.toUpperCase()}</td>
             </tr>
           </table>
@@ -236,7 +242,7 @@ const ModuloFacturacion = {
           <thead>
             <tr>
               <th style="width: 10%; text-align:center;">Cant.</th>
-              <th style="width: 50%;">Descripción / Platillo</th>
+              <th style="width: 50%;">Descripción / Platillo o Bebida</th>
               <th style="width: 20%; text-align:right;">Precio Unit.</th>
               <th style="width: 20%; text-align:right;">Subtotal</th>
             </tr>
@@ -251,24 +257,19 @@ const ModuloFacturacion = {
             <td style="padding: 4px;"><strong>SUBTOTAL:</strong></td>
             <td style="text-align:right; padding: 4px;">$${pedido.subtotal.toFixed(2)}</td>
           </tr>
-          ${pedido.tarifa_envio > 0 ? `
-          <tr>
-            <td style="padding: 4px;"><strong>TARIFA SERVICIO/ENVÍO:</strong></td>
-            <td style="text-align:right; padding: 4px;">$${pedido.tarifa_envio.toFixed(2)}</td>
-          </tr>` : ''}
           <tr>
             <td style="padding: 4px;"><strong>I.V.A. (15%):</strong></td>
             <td style="text-align:right; padding: 4px;">$${pedido.iva_monto.toFixed(2)}</td>
           </tr>
           <tr style="border-top: 2px solid #222; font-size: 15px;">
             <td style="padding: 6px;"><strong>TOTAL A PAGAR:</strong></td>
-            <td style="text-align:right; padding: 6px; font-weight:bold; color:#e63946;">$${pedido.total.toFixed(2)}</td>
+            <td style="text-align:right; padding: 6px; font-weight:bold; color:#c9362b;">$${pedido.total.toFixed(2)}</td>
           </tr>
         </table>
 
         <div style="margin-top: 30px; border-top: 1px dashed #ccc; padding-top: 15px; font-size: 11px; text-align: center; color: #666;">
           Documento emitido según los estándares de comprobantes electrónicos del Servicio de Rentas Internas (SRI).<br>
-          ¡Gracias por su preferencia en ${info.nombre}!
+          ¡Gracias por preferir ${info.nombre} (${info.subtitulo || 'Sucre - 24 de Mayo'})!
         </div>
       </body>
       </html>
