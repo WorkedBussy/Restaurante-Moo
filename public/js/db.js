@@ -158,28 +158,51 @@ async function sincronizarCatalogoOficialSiAdmin(forzar = false) {
   _syncBebidasEjecutado = true;
 
   try {
-    // 1. Asegurar categoría Bebidas
-    const catRef = db.collection("categorias").doc(CATEGORIA_BEBIDAS_ID);
-    const catDoc = await catRef.get();
-    if (!catDoc.exists) {
-      await catRef.set({
-        nombre: "Bebidas",
-        icono: "bi-cup-straw",
-        activo: true,
-        created_at: firebase.firestore.FieldValue.serverTimestamp()
-      });
+    // 1. Limpiar categoría antigua "Bebidas & Coctelería" y asegurar "Bebidas"
+    const catSnap = await db.collection("categorias").get();
+    for (const cDoc of catSnap.docs) {
+      const cName = (cDoc.data().nombre || "").toLowerCase();
+      if (cDoc.id !== CATEGORIA_BEBIDAS_ID && (cName.includes("bebida") || cName.includes("coctel") || cName.includes("cóctel"))) {
+        await cDoc.ref.delete();
+      }
     }
 
-    // 2. Obtener productos actuales para evitar duplicados por nombre o ID
+    const catRef = db.collection("categorias").doc(CATEGORIA_BEBIDAS_ID);
+    await catRef.set({
+      nombre: "Bebidas",
+      icono: "bi-cup-straw",
+      activo: true,
+      created_at: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    // 2. Limpiar cócteles anteriores y normalizar bebidas existentes
     const snap = await db.collection("productos").get();
     const existentesPorId = new Set();
     const existentesPorNombre = new Set();
-    snap.forEach(d => {
-      existentesPorId.add(d.id);
-      if (d.data().nombre) {
-        existentesPorNombre.add(d.data().nombre.trim().toLowerCase());
+    for (const d of snap.docs) {
+      const data = d.data();
+      const nombreLower = (data.nombre || "").trim().toLowerCase();
+      const catLower = (data.categoria_nombre || "").toLowerCase();
+
+      if (nombreLower.includes("cóctel") || nombreLower.includes("coctel")) {
+        await d.ref.delete();
+        continue;
       }
-    });
+
+      if (catLower.includes("bebida") || catLower.includes("coctel") || catLower.includes("cóctel")) {
+        if (data.categoria_id !== CATEGORIA_BEBIDAS_ID || data.categoria_nombre !== "Bebidas") {
+          await d.ref.update({
+            categoria_id: CATEGORIA_BEBIDAS_ID,
+            categoria_nombre: "Bebidas"
+          });
+        }
+      }
+
+      existentesPorId.add(d.id);
+      if (nombreLower) {
+        existentesPorNombre.add(nombreLower);
+      }
+    }
 
     // 3. Crear cada bebida faltante con su ID determinístico
     for (const bebida of BEBIDAS_OFICIALES) {
@@ -224,9 +247,22 @@ async function listarProductos(categoriaId = null, soloDisponibles = true) {
 
     snapshot.forEach(doc => {
       const data = doc.data();
-      productos.push({ id: doc.id, ...data });
+      const nombreLower = (data.nombre || "").trim().toLowerCase();
+      if (nombreLower.includes("cóctel") || nombreLower.includes("coctel")) {
+        return; // Ocultar cócteles eliminados
+      }
+
+      const catLower = (data.categoria_nombre || "").toLowerCase();
+      const esCatBebida = data.categoria_id === CATEGORIA_BEBIDAS_ID || catLower.includes("bebida") || catLower.includes("coctel") || catLower.includes("cóctel");
+      const itemNormalizado = {
+        id: doc.id,
+        ...data,
+        ...(esCatBebida ? { categoria_id: CATEGORIA_BEBIDAS_ID, categoria_nombre: "Bebidas" } : {})
+      };
+
+      productos.push(itemNormalizado);
       idsExistentes.add(doc.id);
-      if (data.nombre) nombresExistentes.add(data.nombre.trim().toLowerCase());
+      if (nombreLower) nombresExistentes.add(nombreLower);
     });
 
     // Garantizar que las 11 bebidas oficiales siempre aparezcan disponibles
@@ -596,9 +632,21 @@ async function listarCategorias() {
     let tieneBebidas = false;
     snap.forEach(doc => {
       const d = doc.data();
-      categorias.push({ id: doc.id, ...d });
-      if (doc.id === CATEGORIA_BEBIDAS_ID || (d.nombre && d.nombre.toLowerCase().includes("bebida"))) {
-        tieneBebidas = true;
+      const nombreLower = (d.nombre || "").toLowerCase();
+      const esBebida = doc.id === CATEGORIA_BEBIDAS_ID || nombreLower.includes("bebida") || nombreLower.includes("coctel") || nombreLower.includes("cóctel");
+
+      if (esBebida) {
+        if (!tieneBebidas) {
+          categorias.push({
+            id: CATEGORIA_BEBIDAS_ID,
+            nombre: "Bebidas",
+            icono: "bi-cup-straw",
+            activo: true
+          });
+          tieneBebidas = true;
+        }
+      } else {
+        categorias.push({ id: doc.id, ...d });
       }
     });
 

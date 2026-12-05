@@ -201,7 +201,14 @@
       let filtrados = todosLosPlatos;
 
       if (categoriaSeleccionada) {
-        filtrados = filtrados.filter(p => p.categoria_id === categoriaSeleccionada);
+        if (categoriaSeleccionada === CATEGORIA_BEBIDAS_ID) {
+          filtrados = filtrados.filter(p =>
+            p.categoria_id === CATEGORIA_BEBIDAS_ID ||
+            (p.categoria_nombre || "").toLowerCase().includes("bebida")
+          );
+        } else {
+          filtrados = filtrados.filter(p => p.categoria_id === categoriaSeleccionada);
+        }
       }
       if (q) {
         filtrados = filtrados.filter(p => 
