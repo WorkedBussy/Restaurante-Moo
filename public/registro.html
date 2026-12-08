@@ -32,23 +32,30 @@
                 <label for="reg-nombre" class="form-label fw-semibold">Nombre y Apellido</label>
                 <div class="input-group">
                   <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
-                  <input type="text" class="form-control" id="reg-nombre" placeholder="Ej. Juan Pérez" required>
+                  <input type="text" class="form-control" id="reg-nombre" placeholder="Ej. Juan Pérez"
+                         minlength="3" maxlength="60"
+                         oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '')" required>
                 </div>
               </div>
 
-              <div class="row g-3 mb-3">
+              <!-- align-items-end alinea ambas cajas de texto a la misma altura -->
+              <div class="row g-3 mb-3 align-items-end">
                 <div class="col-md-6">
-                  <label for="reg-id" class="form-label fw-semibold">Cédula o RUC (Facturación)</label>
+                  <label for="reg-id" class="form-label fw-semibold">Cédula o RUC</label>
                   <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-card-heading"></i></span>
-                    <input type="text" class="form-control" id="reg-id" placeholder="1312345678" required>
+                    <input type="text" class="form-control" id="reg-id" placeholder="1312345678"
+                           minlength="10" maxlength="13"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                   </div>
                 </div>
                 <div class="col-md-6">
                   <label for="reg-telefono" class="form-label fw-semibold">Teléfono Celular</label>
                   <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-telephone"></i></span>
-                    <input type="tel" class="form-control" id="reg-telefono" placeholder="0991234567" required>
+                    <input type="tel" class="form-control" id="reg-telefono" placeholder="0991234567"
+                           minlength="10" maxlength="10"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                   </div>
                 </div>
               </div>
@@ -61,7 +68,7 @@
                 </div>
               </div>
 
-              <div class="row g-3 mb-4">
+              <div class="row g-3 mb-4 align-items-end">
                 <div class="col-md-6">
                   <label for="reg-pass" class="form-label fw-semibold">Contraseña</label>
                   <input type="password" class="form-control" id="reg-pass" placeholder="Mínimo 6 caracteres" minlength="6" required>
@@ -103,13 +110,38 @@
   <script>
     async function handleRegistro(e) {
       e.preventDefault();
-      const nombre = document.getElementById("reg-nombre").value;
-      const iden = document.getElementById("reg-id").value;
-      const telf = document.getElementById("reg-telefono").value;
-      const email = document.getElementById("reg-email").value;
+      const nombre = document.getElementById("reg-nombre").value.trim();
+      const iden = document.getElementById("reg-id").value.trim();
+      const telf = document.getElementById("reg-telefono").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
       const passConf = document.getElementById("reg-pass-confirm").value;
       const btn = document.getElementById("btn-registrar");
+
+      if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{3,60}$/.test(nombre)) {
+        mostrarToast("Ingresa un nombre válido (solo letras, mínimo 3 caracteres).", "warning");
+        return;
+      }
+
+      if (!/^([0-9]{10}|[0-9]{13})$/.test(iden)) {
+        mostrarToast("La Cédula debe tener 10 números o el RUC 13 números.", "warning");
+        return;
+      }
+
+      if (!/^09[0-9]{8}$/.test(telf)) {
+        mostrarToast("El teléfono celular debe tener 10 números y empezar con 09.", "warning");
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarToast("Ingresa un correo electrónico válido.", "warning");
+        return;
+      }
+
+      if (pass.length < 6) {
+        mostrarToast("La contraseña debe tener al menos 6 caracteres.", "warning");
+        return;
+      }
 
       if (pass !== passConf) {
         mostrarToast("Las contraseñas no coinciden.", "warning");

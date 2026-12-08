@@ -50,13 +50,15 @@
             <h2 class="fw-bold mb-0" style="color: var(--secondary-color);">Catálogo de Platillos, Bebidas & Stock</h2>
             <p class="text-muted small mb-0">Control de inventario con transacciones concurrentes ACID</p>
           </div>
-          <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-primary btn-sm" onclick="sincronizarBebidasManual()">
-              <i class="bi bi-arrow-repeat me-1"></i>Sincronizar 11 Bebidas
-            </button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="cargarPlatosSemilla()">
-              <i class="bi bi-magic me-1"></i>Cargar Platos de Picantería
-            </button>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width: 260px;">
+              <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input type="text" id="buscador-productos" class="form-control border-start-0" 
+                     placeholder="Buscar plato, bebida o categoría..." 
+                     oninput="filtrarProductosTabla()">
+            </div>
             <button class="btn btn-primary-custom btn-sm" onclick="abrirModalCrear()">
               <i class="bi bi-plus-lg me-1"></i>Nuevo Producto
             </button>
@@ -177,13 +179,6 @@
       await cargarCatalogo();
     }
 
-    async function sincronizarBebidasManual() {
-      await sincronizarCatalogoOficialSiAdmin(true);
-      await cargarCategorias();
-      await cargarCatalogo();
-      mostrarToast("Las 11 bebidas oficiales están sincronizadas en Firestore", "success");
-    }
-
     async function cargarCategorias() {
       try {
         listaCategorias = await listarCategorias();
@@ -204,54 +199,94 @@
     }
 
     async function cargarCatalogo() {
-      const tbody = document.getElementById("tabla-productos-tbody");
       try {
         listaProductos = await listarProductos(null, false);
-        if (listaProductos.length === 0) {
-          tbody.innerHTML = `
-            <tr>
-              <td colspan="8" class="text-center py-5 text-muted">
-                No hay productos registrados. Haz clic en <strong>"Sincronizar 11 Bebidas"</strong>.
-              </td>
-            </tr>
-          `;
-          return;
-        }
-
-        tbody.innerHTML = listaProductos.map(p => {
-          const imgPath = (p.imagen_url && !p.imagen_url.startsWith("http") && !p.imagen_url.startsWith("../"))
-            ? `../${p.imagen_url}`
-            : (p.imagen_url || "../img/logos/logo-emblema.jpeg");
-          const esBebida = (p.categoria_nombre || "").toLowerCase().includes("bebida") || imgPath.includes("bebidas/");
-
-          return `
-            <tr>
-              <td class="ps-4">
-                <img src="${imgPath}" class="rounded-3 bg-white border" style="width: 50px; height: 50px; object-fit: ${esBebida ? 'contain' : 'cover'}; padding: ${esBebida ? '2px' : '0'};">
-              </td>
-              <td>
-                <span class="fw-bold text-dark d-block">${p.nombre}</span>
-                <small class="text-muted d-block text-truncate" style="max-width: 280px;">${p.descripcion || ''}</small>
-              </td>
-              <td><span class="badge bg-light text-dark border">${p.categoria_nombre || 'Bebidas'}</span></td>
-              <td class="text-end fw-bold text-dark">$${p.precio.toFixed(2)}</td>
-              <td class="text-center">
-                <span class="badge ${p.stock_actual <= 5 ? 'bg-danger' : 'bg-dark'}">${p.stock_actual} disp.</span>
-              </td>
-              <td class="text-center text-muted small"><i class="bi bi-clock me-1"></i>${p.tiempo_preparacion || 5}m</td>
-              <td class="text-center">
-                <span class="badge ${p.activo !== false ? 'bg-success' : 'bg-secondary'}">${p.activo !== false ? 'Activo' : 'Inactivo'}</span>
-              </td>
-              <td class="text-center">
-                <button class="btn btn-outline-primary btn-sm me-1" onclick="editarProducto('${p.id}')" title="Editar"><i class="bi bi-pencil"></i></button>
-                <button class="btn btn-outline-danger btn-sm" onclick="desactivarProducto('${p.id}')" title="Desactivar"><i class="bi bi-trash"></i></button>
-              </td>
-            </tr>
-          `;
-        }).join("");
+        filtrarProductosTabla();
       } catch (err) {
         console.error("Error cargando productos:", err);
       }
+    }
+
+    function filtrarProductosTabla() {
+      const inputBuscador = document.getElementById("buscador-productos");
+      const termino = inputBuscador ? inputBuscador.value.trim().toLowerCase() : "";
+
+      if (!termino) {
+        renderizarTablaProductos(listaProductos);
+        return;
+      }
+
+      const filtrados = listaProductos.filter(p => {
+        const nombre = (p.nombre || "").toLowerCase();
+        const desc = (p.descripcion || "").toLowerCase();
+        const cat = (p.categoria_nombre || "").toLowerCase();
+        return nombre.includes(termino) || desc.includes(termino) || cat.includes(termino);
+      });
+
+      renderizarTablaProductos(filtrados, true);
+    }
+
+    function renderizarTablaProductos(productosMostrar, esBusqueda = false) {
+      const tbody = document.getElementById("tabla-productos-tbody");
+
+      if (productosMostrar.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              ${esBusqueda 
+                ? 'No se encontraron platillos o bebidas que coincidan con tu búsqueda.' 
+                : 'No hay productos registrados. Haz clic en <strong>"+ Nuevo Producto"</strong>.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = productosMostrar.map(p => {
+        const imgPath = (
+          p.imagen_url &&
+          !p.imagen_url.startsWith("http") &&
+          !p.imagen_url.startsWith("data:") &&
+          !p.imagen_url.startsWith("../")
+        )
+          ? `../${p.imagen_url}`
+          : (p.imagen_url || "../img/logos/logo-emblema.jpeg");
+        const esBebida = (p.categoria_nombre || "").toLowerCase().includes("bebida") || imgPath.includes("bebidas/");
+
+        return `
+          <tr>
+            <td class="ps-4">
+              <img src="${imgPath}" class="rounded-3 bg-white border" style="width: 50px; height: 50px; object-fit: ${esBebida ? 'contain' : 'cover'}; padding: ${esBebida ? '2px' : '0'};">
+            </td>
+            <td>
+              <span class="fw-bold text-dark d-block">${p.nombre}</span>
+              <small class="text-muted d-block text-truncate" style="max-width: 280px;">${p.descripcion || ''}</small>
+            </td>
+            <td><span class="badge bg-light text-dark border">${p.categoria_nombre || 'Bebidas'}</span></td>
+            <td class="text-end fw-bold text-dark">$${p.precio.toFixed(2)}</td>
+            <td class="text-center">
+              <span class="badge ${p.stock_actual <= 5 ? 'bg-danger' : 'bg-dark'}">${p.stock_actual} disp.</span>
+            </td>
+            <td class="text-center text-muted small"><i class="bi bi-clock me-1"></i>${p.tiempo_preparacion || 5}m</td>
+            <td class="text-center">
+              <span class="badge ${p.activo !== false ? 'bg-success' : 'bg-secondary'}">${p.activo !== false ? 'Activo' : 'Inactivo'}</span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group">
+                <button class="btn btn-outline-primary btn-sm" onclick="editarProducto('${p.id}')" title="Editar">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="desactivarProducto('${p.id}')" title="Desactivar temporalmente">
+                  <i class="bi bi-eye-slash"></i>
+                </button>
+                <button class="btn btn-outline-danger btn-sm" onclick="borrarProductoPermanente('${p.id}', '${p.nombre.replace(/'/g, "\\'")}')" title="Eliminar definitivamente">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function abrirModalCrear() {
@@ -342,63 +377,22 @@
         await cargarCatalogo();
       }
     }
-
-    async function cargarPlatosSemilla() {
-      if (!confirm("¿Deseas cargar platillos típicos de Picantería de ejemplo junto a las bebidas?")) return;
-      
-      const platosPicanteria = [
-        {
-          nombre: "Encebollado Mixto Manabita",
-          categoria: "Platos Típicos",
-          desc: "Albacora fresca, yuca suave, camarón, cebolla curtida, chifle y limón.",
-          precio: 4.50,
-          stock: 35,
-          tiempo: 10,
-          img: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Ceviche Mixto La Buena Sazón",
-          categoria: "Ceviches & Mariscos",
-          desc: "Pesca del día, camarón y concha en salsa cítrica manabita con maní y aguacate.",
-          precio: 7.50,
-          stock: 25,
-          tiempo: 12,
-          img: "https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=600&q=80"
-        },
-        {
-          nombre: "Cazuela de Mariscos al Horno",
-          categoria: "Ceviches & Mariscos",
-          desc: "Masa de verde y maní artesanal horneada con pescado, camarón y calamar.",
-          precio: 6.50,
-          stock: 20,
-          tiempo: 18,
-          img: "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=600&q=80"
-        }
-      ];
+    
+    async function borrarProductoPermanente(id, nombre) {
+      if (!confirm(`⚠️ ¿Eliminar "${nombre}" DEFINITIVAMENTE?\nEsta acción borrará el producto de la base de datos y no se puede deshacer.`)) {
+        return;
+      }
 
       try {
-        for (const item of platosPicanteria) {
-          const yaExiste = listaProductos.some(p => p.nombre.toLowerCase() === item.nombre.toLowerCase());
-          if (yaExiste) continue;
-          let cat = listaCategorias.find(c => c.nombre.toLowerCase().includes(item.categoria.split(" ")[0].toLowerCase()));
-          await crearProducto({
-            nombre: item.nombre,
-            categoria_id: cat ? cat.id : (listaCategorias[0]?.id || "cat_1"),
-            categoria_nombre: cat ? cat.nombre : item.categoria,
-            descripcion: item.desc,
-            precio: item.precio,
-            stock_actual: item.stock,
-            tiempo_preparacion: item.tiempo,
-            imagen_url: item.img
-          });
-        }
-        await sincronizarCatalogoOficialSiAdmin(true);
-        mostrarToast("¡Platos típicos y bebidas cargados con éxito!", "success");
+        await eliminarProductoDefinitivamente(id);
+        mostrarToast(`"${nombre}" eliminado definitivamente`, "success");
         await cargarCatalogo();
       } catch (err) {
-        mostrarToast("Error al cargar menú: " + err.message, "error");
+        console.error("Error al eliminar producto:", err);
+        mostrarToast("Error al eliminar: " + err.message, "error");
       }
     }
+
   </script>
 </body>
 </html>

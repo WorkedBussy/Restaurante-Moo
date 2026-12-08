@@ -11,6 +11,7 @@
 </head>
 <body class="bg-light">
 
+  <!-- NAVBAR SUPERIOR -->
   <nav class="navbar navbar-expand-lg navbar-custom px-4">
     <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
       <span class="navbar-logo-pill">
@@ -44,49 +45,68 @@
 
       <!-- ÁREA PRINCIPAL -->
       <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
-        <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+        <div class="d-flex justify-content-between flex-wrap align-items-center pb-2 mb-3 border-bottom gap-2">
           <div>
-            <h2 class="fw-bold mb-0" style="color: var(--secondary-color);">Categorías de la Carta</h2>
-            <p class="text-muted small mb-0">Organización del menú en secciones para facilitar los pedidos</p>
+            <h2 class="fw-bold mb-0" style="color: var(--secondary-color);">Categorías del Menú</h2>
+            <p class="text-muted small mb-0">Edita las pestañas del menú y asigna qué platos pertenecen a cada una</p>
           </div>
-          <button class="btn btn-primary-custom btn-sm" onclick="abrirModalCrear()">
+          <button class="btn btn-primary-custom btn-sm" onclick="abrirModalNuevaCategoria()">
             <i class="bi bi-plus-lg me-1"></i>Nueva Categoría
           </button>
         </div>
 
-        <div class="row g-4" id="contenedor-categorias">
-          <div class="col-12 text-center py-5">
-            <div class="spinner-border text-danger" role="status"></div>
-            <p class="text-muted mt-2">Cargando secciones...</p>
-          </div>
+        <!-- TARJETAS DE CATEGORÍAS -->
+        <div class="row g-3" id="contenedor-categorias">
+          <div class="col-12 text-center py-5 text-muted">Cargando categorías...</div>
         </div>
       </main>
     </div>
   </div>
 
-  <!-- MODAL NUEVA CATEGORÍA -->
+  <!-- MODAL CREAR / EDITAR CATEGORÍA Y ASIGNAR PLATOS -->
   <div class="modal fade" id="modalCategoria" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
       <div class="modal-content rounded-4 border-0">
         <div class="modal-header border-bottom">
-          <h5 class="modal-title fw-bold">Crear Sección / Categoría</h5>
+          <h5 class="modal-title fw-bold" id="modalCategoriaTitulo">Editar Categoría</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <form onsubmit="handleCrearCategoria(event)">
+        <form id="form-categoria" onsubmit="guardarCategoria(event)">
           <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label fw-semibold">Nombre de la Categoría *</label>
-              <input type="text" id="cat-nombre" class="form-control" placeholder="Ej: Ceviches, Platos Típicos, Bebidas" required>
+            <input type="hidden" id="cat-id">
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold">Nombre de la Categoría *</label>
+                <input type="text" id="cat-nombre" class="form-control" placeholder="Ej: Encebollados, Ceviches, Porciones..." required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Ícono (Bootstrap Icons)</label>
+                <select id="cat-icono" class="form-select">
+                  <option value="bi-fire">Fuego / Caliente (bi-fire)</option>
+                  <option value="bi-water">Mariscos / Ceviche (bi-water)</option>
+                  <option value="bi-cup-straw">Bebidas / Jugos (bi-cup-straw)</option>
+                  <option value="bi-egg-fried">Porciones / Extras (bi-egg-fried)</option>
+                  <option value="bi-calendar-event">Fin de Semana (bi-calendar-event)</option>
+                  <option value="bi-tag">General (bi-tag)</option>
+                </select>
+              </div>
             </div>
-            <div class="mb-3">
-              <label class="form-label fw-semibold">Icono Bootstrap</label>
-              <input type="text" id="cat-icono" class="form-control" placeholder="bi-fire" value="bi-tag">
-              <small class="text-muted">Nombre de la clase de Bootstrap Icons (ej: bi-fire, bi-cup-straw, bi-water)</small>
+
+            <div class="mb-2">
+              <label class="form-label fw-semibold d-flex justify-content-between">
+                <span>Selecciona los platos y bebidas para esta categoría:</span>
+                <small class="text-muted" id="contador-seleccionados">0 seleccionados</small>
+              </label>
+              <div class="border rounded-3 p-2 bg-white" style="max-height: 300px; overflow-y: auto;" id="lista-productos-check">
+                <!-- Lista dinámica de productos con checkboxes -->
+              </div>
+              <small class="text-muted">Al marcar un producto aquí, se moverá automáticamente a esta categoría y se reflejará en el menú del cliente.</small>
             </div>
           </div>
           <div class="modal-footer border-top">
             <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-primary-custom">Crear Sección</button>
+            <button type="submit" id="btn-guardar-cat" class="btn btn-primary-custom">Guardar Cambios</button>
           </div>
         </form>
       </div>
@@ -107,58 +127,167 @@
 
   <script>
     protegerPagina(["administrador"]);
+
+    let categoriasCache = [];
+    let productosCache = [];
     let modalCatBS = null;
 
     async function iniciarPagina() {
       modalCatBS = new bootstrap.Modal(document.getElementById("modalCategoria"));
-      await cargarListaCategorias();
+      await cargarDatos();
     }
 
-    async function cargarListaCategorias() {
-      const container = document.getElementById("contenedor-categorias");
+    async function cargarDatos() {
+      const contenedor = document.getElementById("contenedor-categorias");
       try {
-        const categorias = await listarCategorias();
-        if (categorias.length === 0) {
-          container.innerHTML = `
-            <div class="col-12 text-center py-5">
-              <p class="text-muted">No hay categorías registradas aún.</p>
-            </div>
-          `;
+        [categoriasCache, productosCache] = await Promise.all([
+          listarCategorias(),
+          listarProductos(null, false)
+        ]);
+
+        if (categoriasCache.length === 0) {
+          contenedor.innerHTML = `<div class="col-12 text-center py-5 text-muted">No hay categorías creadas. Haz clic en <strong>"Nueva Categoría"</strong>.</div>`;
           return;
         }
 
-        container.innerHTML = categorias.map(c => `
-          <div class="col-md-6 col-lg-4 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 text-center">
-              <div class="mb-3 mx-auto d-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-circle" style="width: 56px; height: 56px; font-size: 1.5rem;">
-                <i class="bi ${c.icono || 'bi-tag'}"></i>
+        contenedor.innerHTML = categoriasCache.map(cat => {
+          const platosDeCategoria = productosCache.filter(p => p.categoria_id === cat.id && p.activo !== false);
+          const nombresPlatos = platosDeCategoria.length > 0
+            ? platosDeCategoria.map(p => `<span class="badge bg-light text-dark border me-1 mb-1">${p.nombre}</span>`).join("")
+            : `<span class="text-muted small fst-italic">Sin platos asignados aún</span>`;
+
+          return `
+            <div class="col-md-6 col-lg-4">
+              <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="badge bg-primary-subtle text-primary p-2 rounded-3">
+                        <i class="bi ${cat.icono || 'bi-tag'} fs-5"></i>
+                      </span>
+                      <div>
+                        <h5 class="fw-bold mb-0">${cat.nombre}</h5>
+                        <small class="text-muted">${platosDeCategoria.length} producto(s)</small>
+                      </div>
+                    </div>
+                    <div class="btn-group">
+                      <button class="btn btn-outline-primary btn-sm" onclick="abrirModalEditarCategoria('${cat.id}')" title="Editar y asignar platos">
+                        <i class="bi bi-pencil-square me-1"></i>Editar
+                      </button>
+                      <button class="btn btn-outline-danger btn-sm" onclick="borrarCategoria('${cat.id}', '${cat.nombre}')" title="Eliminar categoría">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="mt-2 pt-2 border-top flex-grow-1">
+                    ${nombresPlatos}
+                  </div>
+                </div>
               </div>
-              <h5 class="fw-bold mb-1">${c.nombre}</h5>
-              <span class="badge bg-light text-success border align-self-center mt-2">Activa</span>
             </div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       } catch (err) {
         console.error("Error cargando categorías:", err);
       }
     }
 
-    function abrirModalCrear() {
-      document.getElementById("cat-nombre").value = "";
+    function renderizarCheckboxesProductos(catIdActual = null) {
+      const listaDiv = document.getElementById("lista-productos-check");
+      const activos = productosCache.filter(p => p.activo !== false);
+
+      if (activos.length === 0) {
+        listaDiv.innerHTML = `<div class="text-muted small p-2">No hay productos activos en el catálogo.</div>`;
+        actualizarContador();
+        return;
+      }
+
+      listaDiv.innerHTML = activos.map(p => {
+        const marcado = catIdActual && p.categoria_id === catIdActual ? "checked" : "";
+        const etiquetaActual = p.categoria_nombre && p.categoria_id !== catIdActual
+          ? `<span class="badge bg-secondary-subtle text-secondary ms-auto">Actual: ${p.categoria_nombre}</span>`
+          : "";
+
+        return `
+          <label class="list-group-item d-flex align-items-center gap-2 py-2 px-2 border-bottom" style="cursor: pointer;">
+            <input class="form-check-input check-prod-cat mt-0" type="checkbox" value="${p.id}" ${marcado} onchange="actualizarContador()">
+            <span class="fw-medium">${p.nombre}</span>
+            <small class="text-success fw-bold">($${p.precio.toFixed(2)})</small>
+            ${etiquetaActual}
+          </label>
+        `;
+      }).join("");
+
+      actualizarContador();
+    }
+
+    function actualizarContador() {
+      const total = document.querySelectorAll(".check-prod-cat:checked").length;
+      document.getElementById("contador-seleccionados").textContent = `${total} seleccionados`;
+    }
+
+    function abrirModalNuevaCategoria() {
+      document.getElementById("cat-id").value = "";
+      document.getElementById("form-categoria").reset();
+      document.getElementById("modalCategoriaTitulo").textContent = "Nueva Categoría";
+      renderizarCheckboxesProductos(null);
       modalCatBS.show();
     }
 
-    async function handleCrearCategoria(e) {
+    function abrirModalEditarCategoria(catId) {
+      const cat = categoriasCache.find(c => c.id === catId);
+      if (!cat) return;
+
+      document.getElementById("cat-id").value = cat.id;
+      document.getElementById("cat-nombre").value = cat.nombre;
+      document.getElementById("cat-icono").value = cat.icono || "bi-tag";
+      document.getElementById("modalCategoriaTitulo").textContent = `Editar Categoría: ${cat.nombre}`;
+      renderizarCheckboxesProductos(cat.id);
+      modalCatBS.show();
+    }
+
+    async function guardarCategoria(e) {
       e.preventDefault();
-      const nombre = document.getElementById("cat-nombre").value;
+      const catId = document.getElementById("cat-id").value;
+      const nombre = document.getElementById("cat-nombre").value.trim();
       const icono = document.getElementById("cat-icono").value;
+      const seleccionados = Array.from(document.querySelectorAll(".check-prod-cat:checked")).map(cb => cb.value);
+      const btn = document.getElementById("btn-guardar-cat");
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
       try {
-        await crearCategoria(nombre, icono);
+        if (catId) {
+          await editarCategoriaYProductos(catId, nombre, icono, seleccionados);
+          mostrarToast("Categoría y platos actualizados correctamente", "success");
+        } else {
+          const nuevaRef = await crearCategoria(nombre, icono);
+          if (seleccionados.length > 0 && nuevaRef && nuevaRef.id) {
+            await editarCategoriaYProductos(nuevaRef.id, nombre, icono, seleccionados);
+          }
+          mostrarToast("Categoría creada correctamente", "success");
+        }
+
         modalCatBS.hide();
-        mostrarToast("Categoría creada con éxito", "success");
-        await cargarListaCategorias();
+        await cargarDatos();
       } catch (err) {
-        mostrarToast(err.message, "error");
+        console.error(err);
+        mostrarToast("Error al guardar la categoría: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Guardar Cambios";
+      }
+    }
+
+    async function borrarCategoria(catId, nombre) {
+      if (!confirm(`¿Eliminar la categoría "${nombre}"? Los platos no se borrarán, solo quedarán sin categoría asignada.`)) return;
+      try {
+        await eliminarCategoria(catId);
+        mostrarToast("Categoría eliminada", "info");
+        await cargarDatos();
+      } catch (err) {
+        mostrarToast("Error al eliminar: " + err.message, "error");
       }
     }
   </script>

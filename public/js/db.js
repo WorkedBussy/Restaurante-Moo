@@ -362,6 +362,10 @@ async function eliminarProducto(id) {
     throw error;
   }
 }
+// Eliminar producto definitivamente de Firestore
+async function eliminarProductoDefinitivamente(id) {
+  await db.collection("productos").doc(id).delete();
+}
 
 // ── 2. CONCURRENCIA ACID: CONTROL DE STOCK CON runTransaction ───────────────
 
@@ -679,8 +683,53 @@ async function crearCategoria(nombre, icono = "bi-tag") {
     throw error;
   }
 }
+// Editar nombre/ícono de categoría y actualizar sus productos asociados en lote
+async function editarCategoriaYProductos(catId, nuevoNombre, nuevoIcono, idsProductosSeleccionados) {
+  const batch = db.batch();
+  const catRef = db.collection("categorias").doc(catId);
 
-// ── 5. SUBIDA DE ARCHIVOS (CLOUDINARY / FIREBASE STORAGE) ────────────────────
+  batch.update(catRef, {
+    nombre: nuevoNombre,
+    icono: nuevoIcono || "bi-tag"
+  });
+
+  const snapProductos = await db.collection("productos").get();
+  snapProductos.forEach((doc) => {
+    const prod = doc.data();
+    const estaSeleccionado = idsProductosSeleccionados.includes(doc.id);
+
+    if (estaSeleccionado) {
+      batch.update(doc.ref, {
+        categoria_id: catId,
+        categoria_nombre: nuevoNombre
+      });
+    } else if (prod.categoria_id === catId) {
+      batch.update(doc.ref, {
+        categoria_id: "",
+        categoria_nombre: "General"
+      });
+    }
+  });
+
+  await batch.commit();
+}
+
+async function eliminarCategoria(catId) {
+  const batch = db.batch();
+  batch.delete(db.collection("categorias").doc(catId));
+
+  const snap = await db.collection("productos").where("categoria_id", "==", catId).get();
+  snap.forEach((doc) => {
+    batch.update(doc.ref, {
+      categoria_id: "",
+      categoria_nombre: "General"
+    });
+  });
+
+  await batch.commit();
+}
+
+//5. SUBIDA DE ARCHIVOS (CLOUDINARY / FIREBASE STORAGE)
 
 /**
  * Sube una imagen a la nube evitando colisiones de nombres con timestamp único.
@@ -689,32 +738,35 @@ async function crearCategoria(nombre, icono = "bi-tag") {
  * @param {string} carpeta 
  * @returns {Promise<string>} URL pública de la imagen
  */
-async function subirImagen(archivo, carpeta = "restaurante") {
-  if (!archivo) return null;
+async function subirImagen(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = (evento) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_ANCHO = 600;
+        let ancho = img.width;
+        let alto = img.height;
 
-  if (typeof CLOUDINARY_CONFIG !== "undefined" && CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset) {
-    try {
-      const formData = new FormData();
-      formData.append("file", archivo);
-      formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
-      formData.append("folder", carpeta);
+        if (ancho > MAX_ANCHO) {
+          alto = Math.round((alto * MAX_ANCHO) / ancho);
+          ancho = MAX_ANCHO;
+        }
 
-      const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, {
-        method: "POST",
-        body: formData
-      });
+        canvas.width = ancho;
+        canvas.height = alto;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, ancho, alto);
 
-      if (resp.ok) {
-        const data = await resp.json();
-        return data.secure_url;
-      }
-    } catch (err) {
-      console.warn("Fallo subida con Cloudinary, intentando Firebase Storage:", err);
-    }
-  }
-
-  const nombreUnico = `${carpeta}/${Date.now()}_${archivo.name.replace(/[^a-zA-Z0-9._-]/g, "")}`;
-  const ref = storage.ref(nombreUnico);
-  await ref.put(archivo);
-  return await ref.getDownloadURL();
+        // Devuelve la imagen comprimida lista para guardar en Firestore
+        const base64Comprimido = canvas.toDataURL("image/jpeg", 0.7);
+        resolve(base64Comprimido);
+      };
+      img.onerror = () => reject(new Error("No se pudo procesar la imagen seleccionada."));
+      img.src = evento.target.result;
+    };
+    lector.onerror = () => reject(new Error("Error al leer el archivo desde la computadora."));
+    lector.readAsDataURL(archivo);
+  });
 }
