@@ -133,7 +133,6 @@
           </form>
         </div>
       </div>
-
       <!-- RESUMEN LATERAL DE LA ORDEN -->
       <div class="col-lg-4">
         <div class="cart-summary-box position-sticky" style="top: 85px;">
@@ -147,6 +146,10 @@
           <div class="d-flex justify-content-between mb-2 small text-muted">
             <span>I.V.A. (15%):</span>
             <span id="sum-iva">$0.00</span>
+          </div>
+          <div id="fila-empaque" class="d-flex justify-content-between mb-2 small text-primary fw-semibold d-none">
+            <span>Empaque (Para llevar):</span>
+            <span>$0.25</span>
           </div>
           <hr>
           <div class="d-flex justify-content-between fs-4 fw-bold">
@@ -232,6 +235,19 @@
       boxComprobante.classList.toggle("d-none", metodo !== "transferencia");
     }
 
+    function obtenerMontosConRecargo() {
+      const tipoServicio = document.querySelector('input[name="tipo_servicio"]:checked').value;
+      const montosBase = ModuloFacturacion.calcularMontos(carrito);
+      const recargoEmpaque = (tipoServicio === "retiro") ? 0.25 : 0;
+
+      return {
+        subtotal: montosBase.subtotal,
+        iva: montosBase.iva,
+        recargoEmpaque: recargoEmpaque,
+        total: montosBase.total + recargoEmpaque
+      };
+    }
+
     function renderizarResumen() {
       const itemsList = document.getElementById("checkout-items-list");
       itemsList.innerHTML = carrito.map(i => `
@@ -243,7 +259,9 @@
         </div>
       `).join("");
 
-      const montos = ModuloFacturacion.calcularMontos(carrito);
+      const montos = obtenerMontosConRecargo();
+      document.getElementById("fila-empaque").classList.toggle("d-none", montos.recargoEmpaque === 0);
+
       document.getElementById("sum-subtotal").textContent = `$${montos.subtotal.toFixed(2)}`;
       document.getElementById("sum-iva").textContent = `$${montos.iva.toFixed(2)}`;
       document.getElementById("sum-total").textContent = `$${montos.total.toFixed(2)}`;
@@ -286,7 +304,7 @@
           razon_social: "CONSUMIDOR FINAL"
         };
 
-        const montos = ModuloFacturacion.calcularMontos(carrito);
+        const montos = obtenerMontosConRecargo();
 
         const nuevoPedido = await crearPedido({
           cliente_id: usuarioActual.uid,
@@ -300,6 +318,7 @@
           notas_especiales: notas,
           subtotal: montos.subtotal,
           iva_monto: montos.iva,
+          recargo_empaque: montos.recargoEmpaque,
           total: montos.total,
           factura_datos: facturaDatos,
           detalles: carrito
