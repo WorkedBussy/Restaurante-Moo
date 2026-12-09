@@ -65,9 +65,16 @@ main {
 }
 
 @media (min-width: 992px) {
-  .navbar-custom .navbar-brand.d-lg-flex {
-    margin-left: 5.5rem !important;
-    margin-right: 1.5rem !important;
+  .navbar-custom .navbar-brand-left {
+    flex: 1 1 0%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 !important;
+  }
+
+  .navbar-custom .navbar-collapse-main {
+    flex: 2 1 0%;
   }
 }
 
