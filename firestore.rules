@@ -4,21 +4,27 @@ service cloud.firestore {
 
     // Función auxiliar para verificar si el usuario es administrador
     function esAdmin() {
-      return request.auth != null && 
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol == "administrador";
     }
 
     // Colección de Usuarios
     match /usuarios/{userId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == userId;
+      allow create: if esAdmin() || (request.auth != null && request.auth.uid == userId);
       allow update, delete: if esAdmin() || (request.auth != null && request.auth.uid == userId);
     }
 
-    // Colección de Productos (Platos / Menú)
+    // Colección de Productos (Platos / Menú y Bebidas)
+    // Permite que trabajadores/meseros actualicen únicamente stock_actual al registrar o cancelar pedidos
     match /productos/{productoId} {
       allow read: if true;
-      allow write: if esAdmin();
+      allow create, delete: if esAdmin();
+      allow update: if esAdmin() || (
+        request.auth != null &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock_actual', 'updated_at'])
+      );
     }
 
     // Colección de Categorías
