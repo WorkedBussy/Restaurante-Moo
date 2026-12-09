@@ -257,6 +257,11 @@ const ModuloFacturacion = {
             <td style="padding: 4px;"><strong>SUBTOTAL:</strong></td>
             <td style="text-align:right; padding: 4px;">$${pedido.subtotal.toFixed(2)}</td>
           </tr>
+          ${(pedido.recargo_empaque && pedido.recargo_empaque > 0) ? `
+          <tr>
+            <td style="padding: 4px;"><strong>EMPAQUE PARA LLEVAR:</strong></td>
+            <td style="text-align:right; padding: 4px;">$${pedido.recargo_empaque.toFixed(2)}</td>
+          </tr>` : ''}
           <tr>
             <td style="padding: 4px;"><strong>I.V.A. (15%):</strong></td>
             <td style="text-align:right; padding: 4px;">$${pedido.iva_monto.toFixed(2)}</td>

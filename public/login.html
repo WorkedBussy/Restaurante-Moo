@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,12 +10,13 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body class="bg-light d-flex align-items-center justify-content-center" style="min-height: 100vh;">
 
   <div class="container py-5">
     <div class="row justify-content-center">
       <div class="col-md-6 col-lg-5">
-        
+
         <div class="text-center mb-4">
           <a href="index.html" class="text-decoration-none d-inline-block mb-2">
             <img src="img/logos/logo-emblema.jpeg" alt="Picantería La Buena Sazón" class="auth-logo-emblem">
@@ -32,7 +34,8 @@
                 <label for="login-email" class="form-label fw-semibold">Correo Electrónico</label>
                 <div class="input-group">
                   <span class="input-group-text bg-white"><i class="bi bi-envelope"></i></span>
-                  <input type="email" class="form-control" id="login-email" placeholder="tu.correo@ejemplo.com" required>
+                  <input type="email" class="form-control" id="login-email" placeholder="tu.correo@ejemplo.com"
+                    required>
                 </div>
               </div>
 
@@ -59,7 +62,8 @@
         <div class="mt-4 p-3 bg-white rounded-3 border text-center shadow-sm">
           <small class="text-muted d-block">
             <i class="bi bi-info-circle text-primary me-1"></i>
-            <strong>Acceso Administrativo Oculto:</strong> Presiona <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> con sesión de Administrador para abrir el panel.
+            <strong>Acceso Administrativo Oculto:</strong> Presiona <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd>
+            con sesión de Administrador para abrir el panel.
           </small>
         </div>
 
@@ -83,7 +87,8 @@
     auth.onAuthStateChanged(async (user) => {
       if (user) {
         const doc = await db.collection("usuarios").doc(user.uid).get();
-        const rol = doc.exists ? doc.data().rol : "cliente";
+        let rol = doc.exists ? doc.data().rol : "trabajador";
+        if (rol === "cliente" || !rol) rol = "trabajador";
         redirigirPorRol(rol);
       }
     });
@@ -117,4 +122,5 @@
     }
   </script>
 </body>
+
 </html>

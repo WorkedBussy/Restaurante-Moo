@@ -453,6 +453,34 @@ async function crearPedido(datosPedido) {
     }
 
     // 2. Estructura del documento de Pedido completo
+    const enviarACocinaDirecto = Boolean(datosPedido.enviar_a_cocina);
+    const ahoraIso = new Date().toISOString();
+    const historialInicial = [
+      {
+        estado_nuevo: "pendiente",
+        fecha: ahoraIso,
+        nota: "Pedido emitido por trabajador",
+        usuario_id: datosPedido.cliente_id
+      }
+    ];
+
+    if (enviarACocinaDirecto) {
+      historialInicial.push(
+        {
+          estado_nuevo: "confirmado",
+          fecha: ahoraIso,
+          nota: "Confirmado automáticamente al enviar a cocina",
+          usuario_id: datosPedido.cliente_id
+        },
+        {
+          estado_nuevo: "en_preparacion",
+          fecha: ahoraIso,
+          nota: "Enviado directo a cocina por trabajador",
+          usuario_id: datosPedido.cliente_id
+        }
+      );
+    }
+
     const pedidoCompleto = {
       cliente_id: datosPedido.cliente_id,
       cliente_nombre: datosPedido.cliente_nombre,
@@ -467,6 +495,7 @@ async function crearPedido(datosPedido) {
       // Montos económicos
       subtotal: parseFloat(datosPedido.subtotal) || 0,
       iva_monto: parseFloat(datosPedido.iva_monto) || 0,
+      recargo_empaque: parseFloat(datosPedido.recargo_empaque) || 0,
       total: parseFloat(datosPedido.total) || 0,
 
       // Datos de Facturación Electrónica asociada
@@ -477,7 +506,7 @@ async function crearPedido(datosPedido) {
       },
 
       // [PATRÓN STATE]: Estado inicial
-      estado: "pendiente",
+      estado: enviarACocinaDirecto ? "en_preparacion" : "pendiente",
       mesero_id: null,
       tiempo_estimado: null,
 
@@ -491,14 +520,7 @@ async function crearPedido(datosPedido) {
       })),
 
       // [AUDITORÍA APPEND-ONLY]: Historial inmutable
-      historial: [
-        {
-          estado_nuevo: "pendiente",
-          fecha: new Date().toISOString(),
-          nota: "Pedido emitido por el cliente",
-          usuario_id: datosPedido.cliente_id
-        }
-      ],
+      historial: historialInicial,
       created_at: firebase.firestore.FieldValue.serverTimestamp()
     };
 
@@ -541,6 +563,21 @@ async function cambiarEstadoPedido(pedidoId, pedidoActual, nuevoEstado, usuarioI
     updated_at: firebase.firestore.FieldValue.serverTimestamp()
   });
 
+  return true;
+}
+
+/**
+ * Envía un pedido directamente a cocina ("en_preparacion") respetando el Patrón State.
+ */
+async function enviarPedidoACocina(pedidoId, pedidoActual, usuarioId) {
+  let estadoCursor = pedidoActual.estado;
+  if (estadoCursor === "pendiente") {
+    await cambiarEstadoPedido(pedidoId, { ...pedidoActual, estado: "pendiente" }, "confirmado", usuarioId, "Confirmado por trabajador");
+    estadoCursor = "confirmado";
+  }
+  if (estadoCursor === "confirmado") {
+    await cambiarEstadoPedido(pedidoId, { ...pedidoActual, estado: "confirmado" }, "en_preparacion", usuarioId, "Enviado a cocina por trabajador");
+  }
   return true;
 }
 

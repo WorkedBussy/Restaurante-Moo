@@ -5,7 +5,7 @@
  * Implementa:
  * 1. [PILAR MOO: POLIMORFISMO] en la función protegerPagina()
  * 2. [PATRÓN DE DISEÑO: STATE] en la máquina de estados de pedidos
- * 3. [PILAR MOO: HERENCIA DE ROLES] (cliente, administrador, mesero)
+ * 3. [PILAR MOO: HERENCIA DE ROLES] (trabajador, administrador, mesero)
  * 4. [SEGURIDAD] Atajo invisible Ctrl+Shift+A para el panel de administración
  */
 
@@ -84,7 +84,15 @@ function protegerPagina(rolesPermitidos = []) {
     try {
       // Obtener datos del perfil y rol desde Firestore
       const userDoc = await db.collection("usuarios").doc(user.uid).get();
-      const datosUsuario = userDoc.exists ? userDoc.data() : { rol: "cliente" };
+      const datosUsuario = userDoc.exists ? userDoc.data() : { rol: "trabajador" };
+
+      // Migrar cuentas heredadas de "cliente" a "trabajador" automáticamente
+      if (datosUsuario.rol === "cliente" || !datosUsuario.rol) {
+        datosUsuario.rol = "trabajador";
+        if (userDoc.exists) {
+          db.collection("usuarios").doc(user.uid).update({ rol: "trabajador" }).catch(() => {});
+        }
+      }
 
       // Si el usuario es administrador y existe el sincronizador en db.js, asegura catálogo oficial
       if (datosUsuario.rol === "administrador" && typeof sincronizarCatalogoOficialSiAdmin === "function") {
@@ -159,7 +167,13 @@ async function iniciarSesion(email, password) {
   try {
     const cred = await auth.signInWithEmailAndPassword(email, password);
     const doc = await db.collection("usuarios").doc(cred.user.uid).get();
-    const rol = doc.exists ? doc.data().rol : "cliente";
+    let rol = doc.exists ? doc.data().rol : "trabajador";
+    if (rol === "cliente" || !rol) {
+      rol = "trabajador";
+      if (doc.exists) {
+        db.collection("usuarios").doc(cred.user.uid).update({ rol: "trabajador" }).catch(() => {});
+      }
+    }
     mostrarToast("¡Bienvenido a Picantería La Buena Sazón!", "success");
     return { user: cred.user, rol };
   } catch (error) {
@@ -176,7 +190,7 @@ async function iniciarSesion(email, password) {
 }
 
 /**
- * Registra un nuevo usuario cliente en Firebase Auth y crea su documento en Firestore.
+ * Registra un nuevo trabajador en Firebase Auth y crea su documento en Firestore.
  */
 async function registrarUsuario(nombre, email, password, telefono = "", identificacion = "") {
   try {
@@ -190,7 +204,7 @@ async function registrarUsuario(nombre, email, password, telefono = "", identifi
       email: email.trim().toLowerCase(),
       telefono: telefono.trim(),
       identificacion: identificacion.trim(), // Cédula o RUC para facturación
-      rol: "cliente", // Por defecto siempre es cliente
+      rol: "trabajador", // Rol por defecto: trabajador (toma pedidos, envía a cocina y visualiza)
       created_at: firebase.firestore.FieldValue.serverTimestamp(),
       activo: true
     };
@@ -272,10 +286,20 @@ function actualizarNavbarUsuario(user, datosUsuario) {
 
   const esAdmin = datosUsuario && datosUsuario.rol === "administrador";
   const esPersonal = datosUsuario && (datosUsuario.rol === "mesero" || datosUsuario.rol === "repartidor");
-  const rolLabel = datosUsuario?.rol === "repartidor" ? "mesero" : (datosUsuario?.rol || "cliente");
+  const esTrabajador = datosUsuario && (datosUsuario.rol === "trabajador" || datosUsuario.rol === "cliente");
+  const rolLabel = datosUsuario?.rol === "repartidor"
+    ? "mesero"
+    : (datosUsuario?.rol === "cliente" || !datosUsuario?.rol ? "trabajador" : datosUsuario.rol);
 
   const carrito = JSON.parse(localStorage.getItem("carrito_restaurante") || "[]");
   const totalItems = carrito.reduce((sum, i) => sum + i.cantidad, 0);
+
+  // Actualizar enlace principal de pedidos a "Comandas & Cocina"
+  document.querySelectorAll('a[href*="mis-pedidos.html"]').forEach(link => {
+    if (link.classList.contains("nav-link")) {
+      link.textContent = "Comandas & Cocina";
+    }
+  });
 
   userSlot.innerHTML = `
     <a href="${resolverRuta('carrito.html')}" class="btn btn-outline-light position-relative btn-sm">
@@ -289,9 +313,9 @@ function actualizarNavbarUsuario(user, datosUsuario) {
         <span class="badge ${esAdmin ? 'bg-danger' : esPersonal ? 'bg-warning text-dark' : 'bg-primary'} text-capitalize">${rolLabel}</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end shadow">
-        <li><a class="dropdown-item" href="${resolverRuta('mis-pedidos.html')}"><i class="bi bi-receipt me-2"></i>Mis Pedidos & Facturas</a></li>
+        <li><a class="dropdown-item" href="${resolverRuta('mis-pedidos.html')}"><i class="bi bi-receipt me-2"></i>Ver Pedidos & Cocina</a></li>
+        ${(esTrabajador || esPersonal || esAdmin) ? `<li><a class="dropdown-item text-warning fw-bold" href="${resolverRuta('repartidor/entregas.html')}"><i class="bi bi-fire me-2"></i>Panel Cocina / Salón</a></li>` : ''}
         ${esAdmin ? `<li><a class="dropdown-item text-danger fw-bold" href="${resolverRuta('admin/dashboard.html')}"><i class="bi bi-speedometer2 me-2"></i>Panel Administrador</a></li>` : ''}
-        ${esPersonal ? `<li><a class="dropdown-item text-warning fw-bold" href="${resolverRuta('repartidor/entregas.html')}"><i class="bi bi-bell me-2"></i>Panel de Mesero</a></li>` : ''}
         <li><hr class="dropdown-divider"></li>
         <li><button class="dropdown-item text-danger" onclick="cerrarSesion()"><i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión</button></li>
       </ul>

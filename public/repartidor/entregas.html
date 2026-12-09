@@ -57,21 +57,23 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    protegerPagina(["mesero", "repartidor", "administrador"]);
+    protegerPagina(["trabajador", "mesero", "repartidor", "administrador"]);
 
     let personalActual = null;
     let listaPedidos = [];
 
     async function iniciarPagina(datosUsuario, user) {
       personalActual = { ...datosUsuario, uid: user.uid };
-      const rolMostrar = personalActual.rol === "repartidor" ? "mesero" : (personalActual.rol || "Staff");
+      const rolMostrar = personalActual.rol === "repartidor"
+        ? "mesero"
+        : (personalActual.rol === "cliente" ? "trabajador" : (personalActual.rol || "trabajador"));
       const badge = document.getElementById("badge-nombre-personal");
       if (badge) badge.textContent = `${personalActual.nombre || 'Personal'} (${rolMostrar})`;
 
       await cargarEntregas();
       
       db.collection("pedidos")
-        .where("estado", "in", ["en_preparacion", "listo_para_servir"])
+        .where("estado", "in", ["pendiente", "confirmado", "en_preparacion", "listo_para_servir"])
         .onSnapshot(() => {
           cargarEntregas();
         });
@@ -81,7 +83,7 @@
       const container = document.getElementById("contenedor-entregas");
       try {
         const snap = await db.collection("pedidos")
-          .where("estado", "in", ["en_preparacion", "listo_para_servir"])
+          .where("estado", "in", ["pendiente", "confirmado", "en_preparacion", "listo_para_servir"])
           .get();
 
         listaPedidos = [];
@@ -102,6 +104,24 @@
           const itemsTxt = (p.detalles || []).map(d => `${d.cantidad}x ${d.nombre_producto}`).join(", ");
           const esCobroEfectivo = p.forma_pago === "efectivo";
           const servLabel = p.tipo_servicio === "retiro" ? "Para Llevar" : "En Mesa";
+
+          let btnFooterHtml = "";
+          if (p.estado === "pendiente" || p.estado === "confirmado") {
+            btnFooterHtml = `
+              <button class="btn btn-warning text-dark w-100 py-2 fw-bold" onclick="enviarOrdenACocina('${p.id}')">
+                <i class="bi bi-fire me-1"></i>Enviar a Cocina
+              </button>`;
+          } else if (p.estado === "en_preparacion") {
+            btnFooterHtml = `
+              <button class="btn btn-info text-white w-100 py-2 fw-bold" onclick="marcarListoParaServir('${p.id}')">
+                <i class="bi bi-bell-fill me-1"></i>Listo para Servir
+              </button>`;
+          } else {
+            btnFooterHtml = `
+              <button class="btn btn-success w-100 py-2 fw-bold" onclick="marcarComoEntregado('${p.id}')">
+                <i class="bi bi-check-circle-fill me-1"></i>Confirmar Entrega en Mesa / Barra
+              </button>`;
+          }
 
           return `
             <div class="col-md-6 col-lg-4">
@@ -136,9 +156,7 @@
                 </div>
 
                 <div class="card-footer bg-light p-3 border-top">
-                  <button class="btn btn-success w-100 py-2 fw-bold" onclick="marcarComoEntregado('${p.id}')">
-                    <i class="bi bi-check-circle-fill me-1"></i>Confirmar Entrega en Mesa / Barra
-                  </button>
+                  ${btnFooterHtml}
                 </div>
               </div>
             </div>
@@ -159,6 +177,30 @@
       }
     }
 
+    async function enviarOrdenACocina(pedidoId) {
+      const pedido = listaPedidos.find(p => p.id === pedidoId);
+      if (!pedido) return;
+      try {
+        await enviarPedidoACocina(pedidoId, pedido, personalActual.uid);
+        mostrarToast("¡Comanda enviada a cocina!", "success");
+        await cargarEntregas();
+      } catch (err) {
+        mostrarToast(err.message, "error");
+      }
+    }
+
+    async function marcarListoParaServir(pedidoId) {
+      const pedido = listaPedidos.find(p => p.id === pedidoId);
+      if (!pedido) return;
+      try {
+        await cambiarEstadoPedido(pedidoId, pedido, "listo_para_servir", personalActual.uid, "Listo para servir en cocina");
+        mostrarToast("Comanda marcada como LISTA PARA SERVIR", "info");
+        await cargarEntregas();
+      } catch (err) {
+        mostrarToast(err.message, "error");
+      }
+    }
+
     async function marcarComoEntregado(pedidoId) {
       const pedido = listaPedidos.find(p => p.id === pedidoId);
       if (!pedido) return;
@@ -166,7 +208,7 @@
       if (!confirm(`¿Confirmas la entrega de la comanda #${pedidoId.slice(0, 6).toUpperCase()}?`)) return;
 
       try {
-        await cambiarEstadoPedido(pedidoId, pedido, "entregado", personalActual.uid, `Servido por ${personalActual.nombre || 'Mesero'}`);
+        await cambiarEstadoPedido(pedidoId, pedido, "entregado", personalActual.uid, `Servido por ${personalActual.nombre || 'Trabajador'}`);
         mostrarToast("¡Comanda marcada como ENTREGADA exitosamente!", "success");
         await cargarEntregas();
       } catch (err) {

@@ -122,9 +122,18 @@
             </div>
 
             <!-- NOTAS ESPECIALES -->
-            <div class="mb-4">
+            <div class="mb-3">
               <label class="form-label fw-semibold">Notas para la cocina o mesero (Opcional)</label>
               <textarea id="notas-input" class="form-control" rows="2" placeholder="Ej: Bebida al clima o bien helada, sin cebolla, poco ají..."></textarea>
+            </div>
+
+            <!-- ENVÍO DIRECTO A COCINA -->
+            <div class="form-check form-switch p-3 mb-4 bg-warning-subtle border border-warning rounded-3">
+              <input class="form-check-input ms-0 me-2" type="checkbox" id="check-enviar-cocina" checked>
+              <label class="form-check-label fw-bold text-dark" for="check-enviar-cocina">
+                <i class="bi bi-fire text-danger me-1"></i>Enviar directamente a Cocina (En Preparación)
+              </label>
+              <small class="text-muted d-block ms-4">Si se desmarca, el pedido quedará en estado Pendiente para confirmación posterior.</small>
             </div>
 
             <button type="submit" id="btn-confirmar-orden" class="btn btn-primary-custom w-100 py-3 fs-5 fw-bold">
@@ -176,7 +185,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    protegerPagina(["cliente", "administrador", "mesero", "repartidor"]);
+    protegerPagina(["trabajador", "administrador", "mesero", "repartidor"]);
 
     let usuarioActual = null;
     let datosUsuarioActual = null;
@@ -321,7 +330,8 @@
           recargo_empaque: montos.recargoEmpaque,
           total: montos.total,
           factura_datos: facturaDatos,
-          detalles: carrito
+          detalles: carrito,
+          enviar_a_cocina: document.getElementById("check-enviar-cocina")?.checked ?? true
         });
 
         localStorage.removeItem("carrito_restaurante");

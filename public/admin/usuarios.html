@@ -111,9 +111,9 @@
             <div class="mb-3">
               <label class="form-label fw-semibold">Rol del Sistema *</label>
               <select id="usr-rol" class="form-select" required>
+                <option value="trabajador">Trabajador (Toma pedidos, envía a cocina y visualiza)</option>
                 <option value="mesero">Mesero (Atención en mesas y barra)</option>
                 <option value="administrador">Administrador (Control total y reportes)</option>
-                <option value="cliente">Cliente</option>
               </select>
             </div>
             <div class="mb-3">
@@ -207,11 +207,13 @@
         const uidLogueado = auth.currentUser ? auth.currentUser.uid : null;
 
         tbody.innerHTML = listaUsuariosCache.map(u => {
-          const rolMostrar = u.rol === "repartidor" ? "mesero" : (u.rol || "cliente");
+          const rolMostrar = u.rol === "repartidor"
+            ? "mesero"
+            : (u.rol === "cliente" || !u.rol ? "trabajador" : u.rol);
           const badgeClass = {
             administrador: "bg-danger",
             mesero: "bg-warning text-dark",
-            cliente: "bg-primary"
+            trabajador: "bg-primary"
           }[rolMostrar] || "bg-secondary";
 
           const esMiCuenta = u.id === uidLogueado;
@@ -225,9 +227,16 @@
               </button>`;
           } else if (!esAdmin) {
             botonAccion = `
-              <button class="btn btn-outline-danger btn-sm" onclick="eliminarCuentaNoAdmin('${u.id}', '${(u.nombre || u.email).replace(/'/g, "\\'")}')" title="Eliminar usuario">
-                <i class="bi bi-trash"></i>
-              </button>`;
+              <div class="d-inline-flex align-items-center gap-1">
+                <select class="form-select form-select-sm" style="width: 125px;" onchange="cambiarRolUsuario('${u.id}', this.value)">
+                  <option value="trabajador" ${rolMostrar === 'trabajador' ? 'selected' : ''}>Trabajador</option>
+                  <option value="mesero" ${rolMostrar === 'mesero' ? 'selected' : ''}>Mesero</option>
+                  <option value="administrador">Admin</option>
+                </select>
+                <button class="btn btn-outline-danger btn-sm" onclick="eliminarCuentaNoAdmin('${u.id}', '${(u.nombre || u.email).replace(/'/g, "\\'")}')" title="Eliminar usuario">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>`;
           }
 
           return `
@@ -296,6 +305,16 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = "Guardar Cambios";
+      }
+    }
+
+    async function cambiarRolUsuario(uid, nuevoRol) {
+      try {
+        await db.collection("usuarios").doc(uid).update({ rol: nuevoRol });
+        mostrarToast(`Rol actualizado a "${nuevoRol}"`, "success");
+        await cargarUsuarios();
+      } catch (err) {
+        mostrarToast("Error al cambiar rol: " + err.message, "error");
       }
     }
 

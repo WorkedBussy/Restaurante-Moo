@@ -142,14 +142,15 @@
 
     async function cargarPersonal() {
       try {
-        const snap = await db.collection("usuarios").where("rol", "in", ["mesero", "repartidor"]).get();
+        const snap = await db.collection("usuarios").where("rol", "in", ["trabajador", "mesero", "repartidor"]).get();
         listaPersonal = [];
         const select = document.getElementById("select-personal");
-        select.innerHTML = '<option value="">Seleccione mesero...</option>';
+        select.innerHTML = '<option value="">Seleccione personal...</option>';
         snap.forEach(doc => {
           const u = { id: doc.id, ...doc.data() };
           listaPersonal.push(u);
-          select.innerHTML += `<option value="${u.id}">${u.nombre} (Mesero)</option>`;
+          const rolTxt = u.rol === "repartidor" ? "mesero" : u.rol;
+          select.innerHTML += `<option value="${u.id}">${u.nombre} (${rolTxt})</option>`;
         });
       } catch (err) {
         console.error("Error al cargar personal:", err);
