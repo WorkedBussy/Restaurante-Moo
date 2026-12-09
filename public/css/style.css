@@ -44,12 +44,12 @@ main {
 
 .navbar-logo-pill {
   background: #ffffff;
-  padding: 5px 16px;
+  padding: 6px 18px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24);
   transition: var(--transition);
 }
 
@@ -58,15 +58,22 @@ main {
 }
 
 .navbar-logo-pill img {
-  height: 58px;
+  height: 64px;
   width: auto;
   object-fit: contain;
   display: block;
 }
 
+@media (min-width: 992px) {
+  .navbar-custom .navbar-brand.d-lg-flex {
+    margin-left: 3.5rem !important;
+    margin-right: 1rem !important;
+  }
+}
+
 @media (max-width: 991.98px) {
   .navbar-logo-pill img {
-    height: 44px;
+    height: 46px;
   }
 }
 
