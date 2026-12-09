@@ -60,12 +60,13 @@
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th class="ps-4">Nombre y Apellido</th>
-                    <th>Correo Electrónico</th>
+                    <th class="ps-4">Usuario</th>
+                    <th>Correo</th>
                     <th>Identificación</th>
                     <th>Teléfono</th>
-                    <th class="text-center">Rol Asignado</th>
+                    <th class="text-center">Rol</th>
                     <th class="text-center">Estado</th>
+                    <th class="text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="tabla-usuarios-tbody">
@@ -130,6 +131,39 @@
     </div>
   </div>
 
+  <!-- MODAL EDITAR MI CUENTA -->
+  <div class="modal fade" id="modalEditarMiCuenta" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold">Editar Mi Cuenta</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="guardarCambiosMiCuenta(event)">
+          <div class="modal-body">
+            <input type="hidden" id="edit-mi-uid">
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Nombre *</label>
+              <input type="text" id="edit-mi-nombre" class="form-control" required
+                     oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '')">
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Número de Teléfono (10 dígitos) *</label>
+              <input type="tel" id="edit-mi-telefono" class="form-control" required maxlength="10" minlength="10"
+                     oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="0991234567">
+            </div>
+          </div>
+          <div class="modal-footer border-top">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" id="btn-guardar-mi-cuenta" class="btn btn-primary-custom">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -151,19 +185,28 @@
       await cargarUsuarios();
     }
 
+    let listaUsuariosCache = [];
+    let modalEditarMiCuentaBS = null;
+
     async function cargarUsuarios() {
+      if (!modalEditarMiCuentaBS && document.getElementById("modalEditarMiCuenta")) {
+        modalEditarMiCuentaBS = new bootstrap.Modal(document.getElementById("modalEditarMiCuenta"));
+      }
+
       const tbody = document.getElementById("tabla-usuarios-tbody");
       try {
         const snap = await db.collection("usuarios").get();
-        const usuarios = [];
-        snap.forEach(d => usuarios.push({ id: d.id, ...d.data() }));
+        listaUsuariosCache = [];
+        snap.forEach(d => listaUsuariosCache.push({ id: d.id, ...d.data() }));
 
-        if (usuarios.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No hay usuarios registrados</td></tr>`;
+        if (listaUsuariosCache.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No hay usuarios registrados</td></tr>`;
           return;
         }
 
-        tbody.innerHTML = usuarios.map(u => {
+        const uidLogueado = auth.currentUser ? auth.currentUser.uid : null;
+
+        tbody.innerHTML = listaUsuariosCache.map(u => {
           const rolMostrar = u.rol === "repartidor" ? "mesero" : (u.rol || "cliente");
           const badgeClass = {
             administrador: "bg-danger",
@@ -171,16 +214,34 @@
             cliente: "bg-primary"
           }[rolMostrar] || "bg-secondary";
 
+          const esMiCuenta = u.id === uidLogueado;
+          const esAdmin = u.rol === "administrador";
+
+          let botonAccion = `<span class="text-muted small">—</span>`;
+          if (esMiCuenta) {
+            botonAccion = `
+              <button class="btn btn-outline-primary btn-sm" onclick="abrirModalEditarMiCuenta('${u.id}')" title="Editar mi número">
+                <i class="bi bi-pencil"></i>
+              </button>`;
+          } else if (!esAdmin) {
+            botonAccion = `
+              <button class="btn btn-outline-danger btn-sm" onclick="eliminarCuentaNoAdmin('${u.id}', '${(u.nombre || u.email).replace(/'/g, "\\'")}')" title="Eliminar usuario">
+                <i class="bi bi-trash"></i>
+              </button>`;
+          }
+
           return `
             <tr>
               <td class="ps-4 fw-bold text-dark">
                 <i class="bi bi-person-circle me-2 text-muted"></i>${u.nombre || 'Sin nombre'}
+                ${esMiCuenta ? '<span class="badge bg-info text-dark ms-1">Tú</span>' : ''}
               </td>
               <td>${u.email}</td>
               <td class="text-muted small">${u.identificacion || 'N/A'}</td>
               <td class="text-muted small">${u.telefono || 'N/A'}</td>
               <td class="text-center"><span class="badge ${badgeClass} text-capitalize px-3 py-1">${rolMostrar}</span></td>
               <td class="text-center"><span class="badge bg-success-subtle text-success">Activo</span></td>
+              <td class="text-center">${botonAccion}</td>
             </tr>
           `;
         }).join("");
@@ -193,6 +254,74 @@
       modalUsrBS.show();
     }
 
+    function abrirModalEditarMiCuenta(uid) {
+      if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+
+      const u = listaUsuariosCache.find(item => item.id === uid);
+      if (!u) return;
+
+      document.getElementById("edit-mi-uid").value = u.id;
+      document.getElementById("edit-mi-nombre").value = u.nombre || "";
+      document.getElementById("edit-mi-telefono").value = (u.telefono || "").replace(/[^0-9]/g, "");
+      modalEditarMiCuentaBS.show();
+    }
+
+    async function guardarCambiosMiCuenta(e) {
+      e.preventDefault();
+      const uid = document.getElementById("edit-mi-uid").value;
+      const nombre = document.getElementById("edit-mi-nombre").value.trim();
+      const telefono = document.getElementById("edit-mi-telefono").value.trim();
+      const btn = document.getElementById("btn-guardar-mi-cuenta");
+
+      if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+
+      if (!/^[0-9]{10}$/.test(telefono)) {
+        mostrarToast("El teléfono debe tener exactamente 10 dígitos numéricos.", "warning");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
+      try {
+        await db.collection("usuarios").doc(uid).update({
+          nombre: nombre,
+          telefono: telefono
+        });
+        mostrarToast("Tu información fue actualizada", "success");
+        modalEditarMiCuentaBS.hide();
+        await cargarUsuarios();
+      } catch (err) {
+        mostrarToast("Error al guardar: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Guardar Cambios";
+      }
+    }
+
+    async function eliminarCuentaNoAdmin(uid, nombreMostrar) {
+      const target = listaUsuariosCache.find(u => u.id === uid);
+      if (!target) return;
+
+      if (target.rol === "administrador") {
+        mostrarToast("No se permite eliminar cuentas de administrador.", "error");
+        return;
+      }
+
+      if (!confirm(`¿Estás seguro de eliminar la cuenta de "${nombreMostrar}"?\nEsta acción quitará su registro del sistema.`)) {
+        return;
+      }
+
+      try {
+        await db.collection("usuarios").doc(uid).delete();
+        mostrarToast(`Usuario "${nombreMostrar}" eliminado correctamente`, "success");
+        await cargarUsuarios();
+      } catch (err) {
+        console.error("Error al eliminar usuario:", err);
+        mostrarToast("Error al eliminar: " + err.message, "error");
+      }
+    }
+    
     async function handleCrearPersonal(e) {
       e.preventDefault();
       const nombre = document.getElementById("usr-nombre").value;
