@@ -11,15 +11,32 @@
 </head>
 <body class="bg-light">
 
-  <!-- NAVBAR (Logo 1) -->
-  <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+  <!-- NAVBAR (Logo 1 Centrado) -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-2">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+      <a class="navbar-brand d-lg-none d-flex align-items-center" href="index.html">
         <span class="navbar-logo-pill">
           <img src="img/logos/logo-banner.jpeg" alt="Picantería La Buena Sazón">
         </span>
       </a>
-      <div class="ms-auto d-flex align-items-center gap-2" id="navbar-usuario-slot"></div>
+      <button class="navbar-toggler text-white border-light" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navContent">
+        <ul class="navbar-nav flex-lg-grow-1 mb-2 mb-lg-0" style="flex-basis: 0;">
+          <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
+          <li class="nav-item"><a class="nav-link" href="catalogo.html">Menú & Bebidas</a></li>
+          <li class="nav-item"><a class="nav-link" href="mis-pedidos.html">Comandas & Cocina</a></li>
+        </ul>
+
+        <a class="navbar-brand d-none d-lg-flex justify-content-center mx-3 my-0" href="index.html">
+          <span class="navbar-logo-pill">
+            <img src="img/logos/logo-banner.jpeg" alt="Picantería La Buena Sazón">
+          </span>
+        </a>
+
+        <div class="d-flex align-items-center justify-content-lg-end gap-2 flex-lg-grow-1" style="flex-basis: 0;" id="navbar-usuario-slot"></div>
+      </div>
     </div>
   </nav>
 

@@ -44,22 +44,30 @@ main {
 
 .navbar-logo-pill {
   background: #ffffff;
-  padding: 4px 12px;
-  border-radius: 10px;
+  padding: 5px 16px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
   transition: var(--transition);
 }
 
 .navbar-logo-pill:hover {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
 .navbar-logo-pill img {
-  height: 40px;
+  height: 58px;
   width: auto;
   object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 991.98px) {
+  .navbar-logo-pill img {
+    height: 44px;
+  }
 }
 
 .hero-emblem-card {
